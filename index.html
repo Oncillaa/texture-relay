@@ -1,0 +1,1103 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="Локальная монтажная для анимированных текстур Java Edition. Проверка PNG, подготовка .mcmeta и ZIP ресурс-пака.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Texture Relay — Oncilla Lab</title>
+<style>:root{--bg:#0b1118;--panel:#111a23;--panel2:#0e161f;--border:#2a3845;--border-hi:#354b55;--text:#e2ebef;--muted:#9aafb9;--dimmer:#708592;--mint:#83e5cd;--mintdark:#244f48;--amber:#f1ba83;--danger:#ff989d;--shadow:0 12px 30px #04080c50;--mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;--sans:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;min-width:0}
+body{margin:0;color:var(--text);background:radial-gradient(ellipse at 42% -20%,#19333a50,transparent 58%),var(--bg);font:14px/1.48 var(--sans);min-width:0}
+button,input,textarea,select{font:inherit}
+button{color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid #9af9d8;outline-offset:3px}
+button:disabled,input:disabled,textarea:disabled,select:disabled{opacity:.42;cursor:not-allowed}
+[hidden]{display:none!important}
+a{color:var(--mint)}
+.topbar{min-height:74px;padding:12px clamp(14px,3vw,48px);display:flex;justify-content:space-between;align-items:center;gap:14px;background:#0d171eea;border-bottom:1px solid var(--border);backdrop-filter:blur(16px);position:sticky;top:0;z-index:10}
+.brand{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.logo{width:42px;height:42px}
+.brandword{display:block;font:800 17px/1.1 var(--sans);letter-spacing:.065em;white-space:nowrap}
+.brandword span{color:var(--mint)}
+.subbrand{font:10px/1.3 var(--mono);letter-spacing:.06em;color:var(--dimmer);display:block;margin-top:5px}
+.header-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.local-status{display:flex;align-items:center;gap:7px;letter-spacing:.02em;color:var(--muted);font:11px/1.3 var(--mono);margin-right:8px}
+.local-status i,.lamp{width:7px;height:7px;border-radius:50%;background:var(--mint);box-shadow:0 0 10px #8dfbd5a0}
+.button{min-height:36px;border:1px solid transparent;border-radius:5px;padding:7px 12px;line-height:1.15;font-size:12px;white-space:nowrap;transition:background .16s ease,border .16s ease,transform .12s ease;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.button:not(:disabled):active{transform:translateY(1px)}
+.button.primary{background:#83e5cd;color:#102624;font-weight:800;border-color:#94f3d9}
+.button.primary:hover:not(:disabled){background:#a6f1dc}
+.button.subtle{background:#1b2731;border-color:#2b3a47;color:#d4e4e9}
+.button.subtle:hover:not(:disabled),.button.outline:hover:not(:disabled){background:#263b44;border-color:#79d7c1;color:#e5fff7}
+.button.outline{border-color:var(--border-hi);background:#121f29;color:#c5e1e4}
+.button.text-button{padding:5px 0;min-height:28px;border:none;background:none;color:var(--mint);font-size:11px;font-weight:650}
+.button.text-button:hover:not(:disabled){color:#d8fff1;text-decoration:underline}
+.button.icon{background:#192730;border-color:var(--border);min-width:42px;padding:8px}
+.download-symbol{font-size:17px}
+.wfull{width:100%;margin-top:7px}
+main{width:min(1720px,100%);margin:0 auto;padding:0 clamp(12px,3vw,48px)}
+.intro{display:flex;align-items:end;justify-content:space-between;padding:27px 0 24px;gap:22px;border-bottom:1px solid var(--border);margin-bottom:20px}
+.eyebrow,.field-title{color:var(--mint);font:700 10px/1.2 var(--mono);letter-spacing:.14em;text-transform:uppercase}
+.eyebrow{display:flex;gap:9px;align-items:center;margin:0 0 9px}
+.tiny-line{width:24px;height:1px;background:var(--mint)}
+h1{font-size:clamp(29px,4vw,47px);line-height:1.1;letter-spacing:-.06em;margin:0 0 9px;font-weight:760}
+h1 span{color:var(--mint)}
+.subtitle{color:var(--muted);margin:0;font-size:13px}
+code,.mono{font-family:var(--mono)}
+code{color:#ceedf0}
+.metrics{flex:0 0 auto;display:flex;gap:12px;border-left:1px solid var(--border);padding-left:17px}
+.metrics>div{min-width:74px}
+.metrics span{font:700 23px/1 var(--mono);color:#e5f6ef;display:block;letter-spacing:-.08em}
+.metrics small{font-size:10px;color:var(--muted);display:block;margin-top:7px;letter-spacing:.05em}
+.workspace{display:grid;grid-template-columns:minmax(204px,.8fr) minmax(350px,1.9fr) minmax(270px,1.05fr);gap:14px;align-items:start}
+.column{display:grid;gap:14px;min-width:0}
+.panel{min-width:0;overflow:hidden;background:var(--panel);border:1px solid var(--border);border-radius:8px;box-shadow:var(--shadow)}
+.panel-head{display:flex;align-items:center;gap:9px;padding:11px 14px;background:linear-gradient(90deg,#172631,#111a23);border-bottom:1px solid var(--border);min-height:46px}
+.step-tag{font:700 10px/1 var(--mono);color:#9edfd4;padding:5px 6px;border:1px solid #34535a;border-radius:3px;letter-spacing:.04em}
+h2{font-size:13px;letter-spacing:.025em;margin:0;white-space:nowrap}
+.head-hint{margin-left:auto;color:var(--dimmer);font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.panel-body{padding:14px;min-width:0}
+.micro{font-size:11px;color:var(--muted);line-height:1.45;margin:8px 0}
+.drop-zone{border:1px dashed #487077;border-radius:6px;min-height:108px;padding:10px;background:linear-gradient(135deg,#102b3060,#13232a);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer;transition:background .18s,border .18s}
+.drop-zone:hover,.drop-zone.drag-over{background:#1f494d70;border-color:var(--mint)}
+.drop-icon{color:var(--mint);font:28px/1 var(--mono)}
+.drop-zone strong{font-size:13px}
+.drop-zone small{color:var(--muted);text-align:center;font-size:11px}
+.import-buttons{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.import-buttons .button{font-size:11px;padding:7px 5px}
+.library-list{border-top:1px solid var(--border);padding-top:10px;margin-top:14px;display:grid;gap:7px}
+.asset-row{display:flex;gap:7px;align-items:center;min-width:0;border:1px solid var(--border);border-radius:5px;background:#111b23;transition:border .16s,background .16s}
+.asset-row.active{border-color:#6ebeae;background:#1a3033}
+.asset-button{flex:1;background:none;border:none;padding:7px;display:flex;min-width:0;align-items:center;gap:8px;text-align:left;overflow:hidden}
+.asset-button canvas{width:36px;height:36px;flex-shrink:0;background:#0f2128;border:1px solid #40636c;border-radius:3px;image-rendering:pixelated}
+.asset-info{min-width:0;display:block;flex:1}
+.asset-info strong{display:block;font-size:11px;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.asset-info small{color:var(--muted);font:10px/1.5 var(--mono);display:block;white-space:nowrap}
+.asset-delete{min-width:30px;align-self:stretch;border:0;border-left:1px solid var(--border);background:none;padding:3px;color:var(--dimmer);font-size:16px;flex-shrink:0}
+.asset-delete:hover{color:var(--danger);background:#38252b}
+.empty-list{font-size:12px;padding:12px 6px;color:var(--muted);text-align:center}
+.mini-steps{font-size:12px;padding-left:17px;color:#c6d6db;margin:0}
+.mini-steps li{margin-bottom:8px;padding-left:2px}
+.mini-steps li::marker{font:700 12px var(--mono);color:var(--mint)}
+.help{color:var(--muted);font-size:11px;border-top:1px solid var(--border);padding-top:10px;margin-top:10px}
+.help summary{cursor:pointer;color:#afdad6;font-size:11px}
+.help p{margin:8px 0 0}
+.preview-body{padding:14px}
+.preview-layout{display:grid;grid-template-columns:1fr 120px;gap:14px;align-items:stretch}
+.stage{display:grid;position:relative;min-width:0;place-items:center;isolation:isolate;border:1px solid #2b4c58;border-radius:7px;overflow:hidden;background:#0b141d;background-image:linear-gradient(#22304033 1px,transparent 1px),linear-gradient(90deg,#22304033 1px,transparent 1px),radial-gradient(ellipse at center,#1d414d65,transparent 66%);background-size:22px 22px,22px 22px,100%;min-height:265px}
+.stage-corner,.stage-tag{position:absolute;display:flex;align-items:center;gap:6px;font:10px var(--mono);color:#9bb4c1}
+.stage-corner{top:12px;left:12px}
+.stage-tag{bottom:11px;right:11px;color:#6b95a5}
+.canvas-wrap{width:min(77%,236px);aspect-ratio:1;display:grid;place-items:center;border:1px solid #335866;box-shadow:0 8px 25px #0006;isolation:isolate;overflow:hidden}
+.canvas-wrap[data-backdrop="check"]{background:conic-gradient(#172b36 25%,#213944 0 50%,#172b36 0 75%,#213944 0) 0 0/24px 24px}
+.canvas-wrap[data-backdrop="dark"]{background:#071019}
+.canvas-wrap[data-backdrop="light"]{background:#d2e0df}
+#preview{max-width:100%;max-height:100%;width:100%;height:auto;object-fit:contain;image-rendering:pixelated;display:block}
+.empty-stage{padding:12px;color:#d0e6ea;text-align:center;font-size:12px}
+.playback-settings{display:flex;flex-direction:column;gap:9px;padding:8px 0;min-width:0}
+.playback-settings .field-title{white-space:nowrap}
+.stage-num{font:800 35px/1 var(--mono);letter-spacing:-.09em;color:var(--mint);white-space:nowrap}
+.stage-num span{font-size:17px;color:var(--dimmer);font-weight:500;letter-spacing:-.05em}
+#frameStatus{margin:0 0 8px;min-height:34px}
+.segmented{display:inline-flex;border:1px solid #364854;border-radius:5px;max-width:100%;width:max-content;overflow:hidden}
+.seg{background:#14232b;border:0;color:#9fb7bd;padding:7px 9px;font-size:11px;line-height:1.2;white-space:nowrap;min-height:34px}
+.seg+.seg{border-left:1px solid #364854}
+.seg:hover,.seg.active{background:#2b4f51;color:#dbfff5}
+.inline-label{display:grid;gap:4px;color:var(--muted);font-size:11px}
+.inline-check{display:flex;gap:5px;align-items:center;margin:2px 0}
+input[type=checkbox]{accent-color:#83e5cd}
+.play-controls{display:flex;gap:14px;align-items:center;margin:14px 0}
+.transport{display:flex;gap:4px;flex:0 0 auto;align-items:center}
+.play-button{border:1px solid #6ebeae;color:var(--mint);background:#173431;min-width:86px;padding:7px 10px;font-weight:700}
+.play-button:hover:not(:disabled){background:#296053}
+.progress{flex:1;min-width:0}
+.progress-label{display:flex;justify-content:space-between;color:var(--muted);font:10px var(--mono);gap:6px}
+input[type=range]{appearance:none;width:100%;min-height:20px;margin:6px 0 0;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:8px;background:#2c414b}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:16px;height:16px;background:var(--mint);border:1px solid #a2fae6;border-radius:50%;margin-top:-5.5px;box-shadow:0 0 8px #82d6bb40}
+input[type=range]::-moz-range-track{height:5px;border-radius:8px;background:#2c414b}input[type=range]::-moz-range-thumb{width:14px;height:14px;background:var(--mint);border-radius:50%;border:0}
+.strip-header{display:flex;align-items:center;justify-content:space-between;gap:6px;padding-top:10px;border-top:1px solid var(--border)}
+.strip-header .micro{margin:0;font-size:10px}
+.filmstrip{display:flex;overflow-x:auto;gap:6px;min-height:68px;padding:10px 0 2px;scrollbar-color:#45676b #12212b}
+.filmcell{flex:0 0 50px;min-width:50px;display:flex;flex-direction:column;gap:3px;align-items:center;border:1px solid #364c56;border-radius:5px;background:#15252e;color:var(--muted);padding:4px;cursor:pointer}
+.filmcell:hover,.filmcell.active{border-color:var(--mint);color:var(--mint);background:#274947}
+.filmcell canvas{width:37px;height:37px;image-rendering:pixelated;object-fit:contain}
+.filmcell span{font:10px/1 var(--mono)}
+.timeline-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.preset-group{min-width:0;flex-wrap:wrap}
+.tickbar{display:flex;overflow:hidden;height:26px;border:1px solid #3c6063;border-radius:5px;margin:13px 0 10px;background:#0b151e}
+.ticksegment{height:100%;position:relative;min-width:2px;display:grid;place-items:center;font:9px var(--mono);cursor:pointer;color:#d6fff5;border-right:1px solid #0e2225;background:#2d6c6d;overflow:hidden}
+.ticksegment:nth-child(3n){background:#4f7873}.ticksegment:nth-child(3n+1){background:#2f545e}
+.ticksegment.active{background:#85e9ce!important;color:#16344a;font-weight:800}
+.ticksegment:hover{filter:brightness(1.2)}
+.timeline-list{max-height:312px;overflow-y:auto;scrollbar-color:#46666d #121b22;border:1px solid var(--border);border-radius:5px}
+.timeline-row{min-width:0;display:grid;grid-template-columns:24px 34px minmax(46px,1fr) minmax(50px,1fr) auto;gap:8px;align-items:center;padding:6px 8px;border-bottom:1px solid #253844}
+.timeline-row:last-child{border-bottom:none}
+.timeline-row.active{background:#24403e}
+.timeline-row .number{font:10px var(--mono);color:var(--dimmer)}
+.timeline-row .thumb{width:30px;height:30px;image-rendering:pixelated;object-fit:contain;background:#0e1b24;border-radius:2px;cursor:pointer}
+.timeline-row label{display:flex;min-width:0;gap:4px;align-items:center;font-size:10px;color:var(--muted)}
+.timeline-row input{width:100%;min-width:0;padding:5px}
+.timeline-ops{display:flex;gap:3px}
+.timeline-ops button{border:1px solid #3a4b55;background:#1b2d36;color:#b8d7dc;padding:4px 7px;font:11px var(--mono);border-radius:3px;min-height:30px}
+.timeline-ops button:hover:not(:disabled){background:#33605e;color:#f1fff8}
+.timeline-ops .del:hover:not(:disabled){color:var(--danger);background:#452a31}
+.timeline-note{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:8px 0 0}
+.field{display:grid;gap:5px;min-width:0}
+.field label,.inline-label{color:#bfd1d7;font-size:11px;font-weight:650}
+.inspector-body{display:grid;gap:10px}
+input:not([type=checkbox]):not([type=range]):not([type=file]),select,textarea{background:#0b151d;border:1px solid #394d5b;color:#e4f6f7;border-radius:4px;min-height:34px;padding:7px 9px;width:100%;max-width:100%;font-size:12px;outline:none}
+input:not([type=checkbox]):not([type=range]):not([type=file]):focus,select:focus,textarea:focus{border-color:var(--mint);outline:none;box-shadow:0 0 0 2px #56a99f30}
+input[type=number]{font-family:var(--mono)}
+input::placeholder{color:#728994}
+select{appearance:auto}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.path-view{padding:7px 8px;background:#0b171d;border-radius:4px;color:#8dc5cb;font-size:10px;overflow-wrap:anywhere;line-height:1.4;border:1px solid #203641}
+.field-hint{font:10px/1.3 var(--mono);color:#8eabb4}
+.switch-label{display:flex;align-items:center;gap:9px;font-size:12px;color:#d7e5e9;padding:5px 2px}
+.switch-label input{width:17px;height:17px;margin:0;flex-shrink:0}
+.switch-label span{display:inline-block}
+.switch-label .micro{display:block;margin:3px 0 0}
+hr{width:100%;height:1px;background:var(--border);border:0;margin:3px 0}
+.meta-head,.meta-buttons{display:flex;align-items:center;justify-content:space-between;gap:7px}
+.meta-buttons .button{flex:1;padding-left:5px;padding-right:5px;font-size:11px}
+#metaText{font:11px/1.5 var(--mono);resize:vertical;min-height:134px;max-height:500px;white-space:pre;overflow:auto;color:#afcfd4}
+#metaDirty{color:var(--amber);margin:0}
+.pack-note,.privacy-note{margin:0}
+.pack-note{font-size:10px;color:#a6bcbe}
+.valid-card{display:flex;align-items:center;gap:9px;padding:9px;background:#1b362f;border:1px solid #487e68;border-radius:5px;color:#bbf6d4}
+.valid-card strong{display:block;font-size:12px}
+.valid-card small{display:block;font-size:10px;color:#b0d5c7;margin-top:2px}
+.valid-card.error{background:#32212a;border-color:#8b505e;color:#ffc6cb}.valid-card.error small{color:#f0b5be}
+.valid-card.warning{background:#332c20;border-color:#866c48;color:#f2d3a6}.valid-card.warning small{color:#d9c39d}
+.findings{display:grid;gap:5px;max-height:180px;overflow-y:auto}
+.finding{border-left:2px solid #d5ab73;color:#e9cfaa;background:#332c2330;padding:6px 7px;font-size:10px;overflow-wrap:anywhere;line-height:1.4}
+.finding.error{border-color:var(--danger);color:#f1b3bb;background:#4b222f38}
+.privacy-note{font-size:10px;color:#8ea7b0}
+footer{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:19px 0 23px;margin-top:22px;color:#718d97;border-top:1px solid var(--border);font:10px/1.45 var(--mono)}
+footer span:first-child,footer span:last-child{white-space:nowrap;color:#a9c5c7}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:100;border:1px solid #63af9f;box-shadow:0 12px 35px #0008;padding:12px 17px;background:#16332f;color:#c6fce9;border-radius:6px;max-width:min(580px,calc(100% - 24px));font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
+.toast.error{background:#462b31;border-color:#c97178;color:#ffdde0}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(min-width:1440px){.preview-layout{grid-template-columns:1fr 144px}.stage{min-height:310px}.canvas-wrap{width:min(80%,275px)}}
+@media(max-width:1050px){.workspace{grid-template-columns:minmax(192px,1fr) minmax(340px,2fr)}.inspector{grid-column:1/-1;grid-template-columns:1fr 1fr}.local-status{display:none}.stage{min-height:250px}}
+@media(max-width:680px){
+  .topbar{position:static;align-items:flex-start;flex-direction:column;padding:10px 12px;gap:10px}.header-actions{width:100%;justify-content:stretch;gap:5px}.header-actions .button{flex:1;padding:8px 5px;font-size:11px}.brandword{font-size:15px}.logo{width:34px;height:34px}
+  .intro{padding:20px 0 15px;display:grid;gap:16px;margin-bottom:12px;align-items:start}.metrics{border-left:none;border-top:1px solid var(--border);padding:12px 0 0;gap:25px}.metrics>div{min-width:65px}.metrics span{font-size:20px}.metrics small{margin-top:4px}
+  .workspace{grid-template-columns:1fr;gap:12px}.column{gap:12px}.library{display:contents}.library>.panel:first-child{grid-row:1}.privacy-panel{grid-row:4}.maincol{grid-row:2}.inspector{grid-row:3;grid-column:auto;grid-template-columns:1fr}.library-body{padding:11px}.drop-zone{min-height:82px}.drop-icon{font-size:20px}.library-list{display:flex;overflow:auto;padding-bottom:4px;scrollbar-color:#45676b #12212b}.asset-row{flex:0 0 175px;max-width:220px}.asset-button canvas{width:32px;height:32px}
+  .preview-layout{grid-template-columns:1fr 94px;gap:9px}.stage{min-height:243px}.stage-num{font-size:29px}.stage-num span{font-size:14px}.canvas-wrap{width:85%}.playback-settings .field-title{font-size:9px}.play-controls{gap:8px}.transport{gap:3px}.button.icon{min-width:34px;padding:5px}.play-button{min-width:68px;padding:6px;font-size:11px}
+  .timeline-toolbar{align-items:flex-start;flex-wrap:wrap}.timeline-row{padding:6px;gap:5px;grid-template-columns:20px 29px minmax(43px,1fr) minmax(50px,1fr) auto}.timeline-row .thumb{width:26px;height:26px}.timeline-row label{flex-direction:column;align-items:flex-start;gap:2px}.timeline-row input{padding:5px}.timeline-ops button{padding:4px 6px;min-width:25px;min-height:32px}
+  .panel-body{padding:11px}.panel-head{padding:10px 11px}.timeline-list{max-height:345px}.timeline-note{font-size:10px;gap:5px}.micro{font-size:11px}.strip-header .micro{font-size:9px}footer{display:grid;gap:6px;padding:14px 0}.header-actions .button{min-height:40px}
+}
+@media(max-width:355px){main{padding:0 8px}.header-actions{flex-wrap:wrap}.header-actions .button{flex-basis:45%}.preview-layout{grid-template-columns:1fr 83px}.stage{min-height:220px}.stage-corner,.stage-tag{font-size:9px}.panel-head{gap:6px}.stage-num{font-size:25px}.seg{padding:6px 7px}.progress-label{font-size:9px}.timeline-row{grid-template-columns:18px 24px minmax(39px,1fr) minmax(43px,1fr) auto;gap:4px;padding:4px}.timeline-ops button{padding:4px 5px;min-width:23px}.timeline-row .thumb{width:24px;height:24px}.transport .button{min-width:30px}.transport .play-button{min-width:64px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+.demo-actions{display:flex;justify-content:space-between;gap:7px;flex-wrap:wrap}.button.pending{border-color:var(--amber);color:var(--amber)}.path-view.bad{border-color:#b76a75;color:var(--danger)}
+
+.ticksegment{border:0;border-right:1px solid #0e2225;padding:0}
+.play-button::before{content:"";width:0;height:0;border-top:5px solid transparent;border-bottom:5px solid transparent;border-left:7px solid currentColor}
+.play-button.playing::before{width:7px;height:10px;border:0;border-left:3px solid currentColor;border-right:3px solid currentColor}
+.zip-inspect{margin-top:9px;padding:8px;border:1px solid #36535a;border-radius:5px;background:#0d2028}
+.zip-summary{display:grid;gap:4px;color:#c1ede3;font-size:12px}
+.zip-summary small{color:#9cbac0;font-size:10px;overflow-wrap:anywhere}
+.zip-findings{margin-top:8px;display:grid;gap:4px;max-height:180px;overflow:auto;scrollbar-color:#46666d #12212b}
+.zip-row{font-size:10px;color:#bce6d0;padding:5px 6px;border-left:2px solid #79ac99;background:#19352b50;overflow-wrap:anywhere}
+.zip-row.warning,.zip-row.skip{color:#e8c99b;border-color:#bf975e;background:#503e2050}
+.zip-row.error{color:#f2b9c3;border-color:#c67785;background:#48252f50}
+.zip-note{font-size:10px;margin:5px 0 0}
+
+@media(max-width:680px){.button{min-height:40px;touch-action:manipulation}.button.text-button{min-height:34px}.seg{min-height:36px}.field label,.inline-label{font-size:12px}.preview-panel .stage-tag{font-size:9px}.timeline-ops button{min-height:34px}.asset-delete{min-width:34px}.meta-buttons .button{min-height:38px}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><svg class="logo" viewBox="0 0 42 42" aria-hidden="true"><path d="M7 5h20l8 9v20H15l-8-8z" fill="#16292f" stroke="#6be7ce"/><path d="m13 13 9-5 9 5-9 5zM13 16l9 5v11l-9-5z" fill="#5ed8bd"/><path d="m25 21 6-4v12l-6 3z" fill="#3c7281"/></svg><div><span class="brandword">TEXTURE <span>RELAY</span></span><span class="subbrand">ONCILLA LAB / TOOL 001</span></div></div>
+  <div class="header-actions">
+    <span class="local-status"><i></i>Локально · без сети</span>
+    <button id="openProject" class="button subtle" title="Открыть сохранённый .relay.json">Открыть проект</button>
+    <button id="saveProject" class="button subtle" title="Скачать проект для будущей работы">Сохранить</button>
+    <button id="exportTop" class="button primary"><span class="download-symbol">↓</span> Экспорт ZIP</button>
+  </div>
+</header>
+<main>
+<section class="intro">
+  <div><p class="eyebrow"><span class="tiny-line"></span> РЕДАКТОР РЕСУРС-ПАКОВ / JAVA</p><h1>Текстура остаётся живой<span>.</span></h1><p class="subtitle">PNG-лист → цикл кадров → <code>.mcmeta</code> → ресурс-пак. Всё на твоём устройстве.</p></div>
+  <div class="metrics" aria-label="Сводка проекта">
+    <div><span id="metricAssets">—</span><small>текстур</small></div>
+    <div><span id="metricFrames">—</span><small>кадров</small></div>
+    <div><span id="metricSize">—</span><small>PNG</small></div>
+  </div>
+</section>
+<div class="workspace">
+  <aside class="library column">
+    <section class="panel">
+      <div class="panel-head"><span class="step-tag">01</span><h2>Библиотека</h2><span class="head-hint" id="assetCount">0</span></div>
+      <div class="panel-body library-body">
+        <div class="drop-zone" id="dropZone" tabindex="0" role="button" aria-label="Импорт PNG листа">
+          <span class="drop-icon" aria-hidden="true">▦</span><strong>Перетащи PNG + .mcmeta</strong><small>или нажми, чтобы открыть лист</small>
+        </div>
+        <div class="import-buttons"><button id="importStrips" class="button outline">+ Лист PNG</button><button id="importFrames" class="button outline">+ Кадры → лист</button></div>
+        <p class="micro">PNG + одноимённый .mcmeta читаются парой. Отдельные кадры складываются сверху вниз.</p>
+        <button id="inspectZip" class="button subtle wfull">▤ Проверить существующий ZIP</button>
+        <section id="zipInspectPanel" class="zip-inspect" hidden aria-label="Проверка ZIP"><div class="zip-summary"><strong id="zipTitle"></strong><small id="zipSubtitle"></small></div><div id="zipFindings" class="zip-findings"></div><button id="addZipTextures" class="button outline wfull">+ Добавить проверенные</button><button id="exportZipReport" class="button text-button">↓ Отчёт ZIP</button><p class="micro zip-note">Импортируется только проверенная анимированная часть, не весь архив. Оригинальный ZIP не меняется.</p></section>
+        <div class="library-list" id="assetList" aria-label="Загруженные текстуры"></div>
+        <div class="demo-actions"><button id="loadDemo" class="button text-button">⊕ Добавить демо</button><button id="removeDemo" class="button text-button" hidden>× Убрать демо</button></div>
+      </div>
+    </section>
+    <section class="panel privacy-panel">
+      <div class="panel-head"><span class="step-tag">i</span><h2>Как это работает</h2></div>
+      <div class="panel-body"><ol class="mini-steps"><li>Добавь вертикальный лист или PNG-кадры.</li><li>Задай цикл и длительность показа каждого кадра.</li><li>Проверь путь текстуры; подтверди версию пакета и скачай ZIP.</li></ol><p class="micro">Новые текстуры требуют модели/атласа, которые на них ссылаются. Превью не заменяет проверку в игре.</p><details class="help"><summary>Формат и ограничения</summary><p>Java Edition, не Bedrock. Поддерживаются вертикальные PNG-листы до 128 кадров. Цикл до 512 шагов. Метаданные других расширений сохраняются, но не проверяются.</p><p>Современный формат пакета: min_format / max_format от 65. Старая схема: pack_format 1–64. Версию своей игры проверь отдельно. Демо 69.0 соответствует объявленной версии ресурс-пака для 1.21.9.</p></details></div>
+    </section>
+  </aside>
+  <section class="maincol column" aria-label="Монтажная">
+    <section class="panel preview-panel">
+      <div class="panel-head"><span class="step-tag">02</span><h2>Цикл текстуры</h2><span class="head-hint mono" id="previewName">нет текстуры</span></div>
+      <div class="panel-body preview-body" id="previewBody">
+        <div class="preview-layout">
+          <div class="stage">
+            <div class="stage-corner"><span class="lamp"></span><span id="previewMode">ПРЕВЬЮ</span></div>
+            <div class="canvas-wrap" data-backdrop="check" id="canvasWrap"><canvas id="preview" width="32" height="32" aria-label="Анимированное превью выбранной текстуры"></canvas><div id="emptyStage" class="empty-stage" hidden>Добавь PNG, чтобы увидеть анимацию.</div></div>
+            <span class="stage-tag mono" id="stageScale">PIXEL · NEAREST</span>
+          </div>
+          <div class="playback-settings">
+            <span class="field-title">ПРОСМОТР</span>
+            <span class="stage-num" id="frameNumber">00<span>/00</span></span>
+            <div id="frameStatus" class="micro">—</div>
+            <div class="segmented" aria-label="Подложка превью">
+              <button data-background="check" class="seg active" title="Шахматная подложка">▦</button><button data-background="dark" class="seg" title="Тёмная подложка">●</button><button data-background="light" class="seg" title="Светлая подложка">○</button>
+            </div>
+            <label class="inline-label">Скорость превью<select id="speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+            <label class="micro inline-check"><input id="ghost" type="checkbox"> Показать след. кадр</label>
+          </div>
+        </div>
+        <div class="play-controls">
+          <div class="transport"><button id="previous" class="button icon" aria-label="Предыдущий шаг">←</button><button id="play" class="button play-button">Пуск</button><button id="next" class="button icon" aria-label="Следующий шаг">→</button></div>
+          <div class="progress"><div class="progress-label"><span id="elapsed">0 т</span><span id="durationLabel">0 т · 0.00 с</span></div><input id="scrub" type="range" min="0" max="0" step="1" value="0" aria-label="Позиция цикла"></div>
+        </div>
+        <div class="strip-header"><span class="field-title">ИСТОЧНИК / КАДРЫ</span><span class="micro" id="filmHint">Нажать кадр, чтобы посмотреть</span></div>
+        <div class="filmstrip" id="filmstrip" aria-label="Кадры исходного PNG"></div>
+      </div>
+    </section>
+    <section class="panel timeline-panel">
+      <div class="panel-head"><span class="step-tag">03</span><h2>Таймлайн</h2><span class="head-hint" id="sequenceCount">0 шагов</span></div>
+      <div class="panel-body">
+        <div class="timeline-toolbar">
+          <div class="segmented preset-group" id="presetGroup"><button class="seg" data-preset="forward">Вперёд</button><button class="seg" data-preset="reverse">Назад</button><button class="seg" data-preset="pingpong">Туда / обратно</button></div>
+          <button id="addStep" class="button outline">+ Шаг</button>
+        </div>
+        <div id="tickbar" class="tickbar" aria-label="Длительность кадров"></div>
+        <div class="timeline-list" id="timelineList"></div>
+        <div class="timeline-note micro"><span>1 тик ≈ 50 мс · 20 тиков/с</span><button id="exportMeta" class="button text-button">↓ .png.mcmeta</button></div>
+      </div>
+    </section>
+  </section>
+  <aside class="inspector column">
+    <section class="panel">
+      <div class="panel-head"><span class="step-tag">04</span><h2>Параметры</h2></div>
+      <div class="panel-body inspector-body">
+        <div class="field"><label for="namespace">Namespace</label><input id="namespace" type="text" spellcheck="false" maxlength="64" autocomplete="off"></div>
+        <div class="field"><label for="texturePath">Путь в textures/</label><input id="texturePath" type="text" spellcheck="false" maxlength="200" autocomplete="off" placeholder="block/crystal"></div>
+        <div class="path-view mono" id="pathView">—</div>
+        <div class="duo"><div class="field"><label for="frameHeight">Высота кадра, px</label><input type="number" id="frameHeight" min="1" max="8192"></div><div class="field"><label for="baseTicks">Базовый тик</label><input type="number" id="baseTicks" min="1" max="1200"></div></div>
+        <div class="field-hint" id="dimensionHint">Ширина кадра = ширина PNG.</div>
+        <div class="meta-buttons"><button id="applySize" class="button outline">Применить размер / тики</button><button id="resetSize" class="button subtle" title="Отменить ввод высоты и тиков">↺</button></div>
+        <label class="switch-label"><input id="interpolate" type="checkbox"><span>Интерполяция<span class="micro">Плавно между кадрами · прибл. превью</span></span></label>
+        <hr>
+        <div class="meta-head"><span class="field-title">MCMETA</span><button id="importMeta" class="button text-button">Импорт</button></div>
+        <textarea id="metaText" class="codearea" aria-label="JSON метаданных выбранной текстуры" spellcheck="false" rows="8"></textarea>
+        <div class="meta-buttons"><button id="applyMeta" class="button outline">Применить JSON</button><button id="resetMeta" class="button subtle">Сбросить поле</button></div>
+        <div id="metaDirty" class="micro" hidden>Поле изменено. Нажми «Применить JSON», чтобы внести изменения. </div>
+      </div>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><span class="step-tag">05</span><h2>Ресурс-пак</h2></div>
+      <div class="panel-body inspector-body">
+        <div class="field"><label for="packDescription">Описание</label><input id="packDescription" value="Oncilla — оригинальные текстуры" maxlength="256"></div>
+        <div class="field"><label for="packMode">Схема pack.mcmeta</label><select id="packMode"><option value="modern">Современная · min / max (65+)</option><option value="legacy">Старая · pack_format (1–64)</option></select></div>
+        <div id="modernFields" class="duo"><div class="field"><label for="minFormat">От формата</label><input id="minFormat" value="69.0" inputmode="decimal" maxlength="24"></div><div class="field"><label for="maxFormat">До формата</label><input id="maxFormat" value="69.0" inputmode="decimal" maxlength="24"></div></div>
+        <div class="field" id="legacyField" hidden><label for="legacyFormat">pack_format</label><input id="legacyFormat" type="number" min="1" max="64" value="64"></div>
+        <p class="micro pack-note">69.0 — пример для Java 1.21.9. Не определяет версию игры автоматически.</p>
+        <div class="field"><label for="packName">Имя ZIP</label><input id="packName" value="Oncilla-textures" maxlength="64"></div>
+        <div class="valid-card" id="validCard" role="status" aria-live="polite">
+          <span id="validIcon">●</span><div><strong id="validTitle">Проверка</strong><small id="validSubtitle">—</small></div>
+        </div>
+        <div class="findings" id="findings"></div>
+        <button id="exportPack" class="button primary wfull">↓ Собрать ресурс-пак ZIP</button>
+        <button id="exportReport" class="button subtle wfull">↓ Отчёт проверки JSON</button>
+        <p class="micro privacy-note">ZIP содержит только твои PNG, метаданные и pack.mcmeta. Ничего не отправляется в интернет.</p>
+      </div>
+    </section>
+  </aside>
+</div>
+<footer><span>TEXTURE RELAY 1.0 / ONCILLA LAB</span><span>Независимый инструмент для Java Edition. Не связан с Mojang/Microsoft. Используй собственные или разрешённые изображения.</span><span>OFFLINE / 20 TPS</span></footer>
+</main>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<input class="sr-only" type="file" id="stripInput" accept=".png,.mcmeta,image/png" multiple>
+<input class="sr-only" type="file" id="frameInput" accept=".png,image/png" multiple>
+<input class="sr-only" type="file" id="metaInput" accept=".mcmeta,.json,application/json">
+<input class="sr-only" type="file" id="zipInput" accept=".zip,application/zip">
+<input class="sr-only" type="file" id="projectInput" accept=".json,application/json">
+<script>/* Texture Relay, original offline core. No browser APIs required. */
+(function(root,factory){const api=factory();if(typeof module==="object"&&module.exports)module.exports=api;else root.RelayCore=api;})(typeof globalThis!=="undefined"?globalThis:this,function(){
+  "use strict";
+  const LIMIT={file:16*1024*1024,pixels:16*1024*1024,axis:8192,frames:128,sequence:512,ticks:1200,assets:24,pack:64*1024*1024,meta:256*1024,project:92*1024*1024,zipExpanded:128*1024*1024,zipEntries:4096,zipMetaEntries:256};
+  const isObj=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
+  const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+  const nat=(x,min=0,max=0x7fffffff)=>Number.isInteger(x)&&x>=min&&x<=max;
+  const power2=x=>nat(x,1)&&(x&(x-1))===0;
+  const cleanJson=x=>JSON.parse(JSON.stringify(x));
+  const encode=x=>new TextEncoder().encode(x);
+  const crcTable=Uint32Array.from({length:256},(_,i)=>{let c=i;for(let j=0;j<8;j++)c=c&1?0xedb88320^(c>>>1):c>>>1;return c>>>0;});
+  function crc32(bytes){let c=0xffffffff;for(let i=0;i<bytes.length;i++)c=crcTable[(c^bytes[i])&255]^(c>>>8);return (c^0xffffffff)>>>0;}
+  function pngInfo(input) {
+    const bytes=input instanceof Uint8Array?input:new Uint8Array(input);
+    if(bytes.length>LIMIT.file) throw Error("PNG больше 16 МиБ.");
+    if(bytes.length<45||![137,80,78,71,13,10,26,10].every((v,i)=>bytes[i]===v))throw Error("Это не PNG.");
+    const dv=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+    let pos=8, width=0,height=0,idat=false,ended=false,bitDepth=0,colorType=0;
+    while(pos+12<=bytes.length){
+      const size=dv.getUint32(pos),end=pos+12+size;
+      if(end>bytes.length)throw Error("PNG обрывается внутри блока.");
+      const kind=String.fromCharCode(...bytes.subarray(pos+4,pos+8));
+      if(!/^[A-Za-z]{4}$/.test(kind))throw Error("Некорректный блок PNG.");
+      if(crc32(bytes.subarray(pos+4,end-4))!==dv.getUint32(end-4))throw Error("PNG: контрольная сумма блока "+kind+" не совпадает.");
+      if(pos===8){
+        if(kind!=="IHDR"||size!==13)throw Error("Первый блок PNG должен быть IHDR.");
+        width=dv.getUint32(pos+8);height=dv.getUint32(pos+12);bitDepth=bytes[pos+16];colorType=bytes[pos+17];
+        if(!nat(width,1,LIMIT.axis)||!nat(height,1,LIMIT.axis)||width*height>LIMIT.pixels)throw Error("Слишком большой PNG: до 8192 px на сторону и 16 млн пикселей.");
+        if(![0,2,3,4,6].includes(colorType)||!([1,2,4,8,16].includes(bitDepth)))throw Error("Неподдерживаемый тип PNG.");
+      }else if(kind==="IHDR")throw Error("PNG содержит второй IHDR.");
+      if(kind==="acTL"||kind==="fcTL"||kind==="fdAT")throw Error("APNG не подходит: импортируй обычный PNG или отдельные кадры.");
+      if(kind==="IDAT")idat=true;
+      if(kind==="IEND"){if(size!==0||end!==bytes.length)throw Error("Неверное завершение PNG.");ended=true;break;}
+      pos=end;
+    }
+    if(!ended||!idat||!width)throw Error("PNG не содержит полного изображения.");
+    return {width,height,bitDepth,colorType,bytes:bytes.length};
+  }
+  function dimensions(width,height,frameHeight=width){
+    if(!nat(width,1,LIMIT.axis)||!nat(height,1,LIMIT.axis)||width*height>LIMIT.pixels)throw Error("Размер PNG вне лимита редактора.");
+    if(!nat(frameHeight,1,height)||height%frameHeight!==0)throw Error("Высота листа должна делиться на высоту кадра без остатка.");
+    const count=height/frameHeight;
+    if(count>LIMIT.frames)throw Error("До "+LIMIT.frames+" кадров в одной текстуре.");
+    return{frameWidth:width,frameHeight,count};
+  }
+  function defaults(count,ticks=2){return Array.from({length:count},(_,index)=>({index,ticks}));}
+  function preset(count,ticks,kind){
+    if(!nat(count,1,LIMIT.frames)||!nat(ticks,1,LIMIT.ticks))throw Error("Размер цикла вне лимита.");
+    let indices=Array.from({length:count},(_,i)=>i);
+    if(kind==="reverse")indices.reverse();
+    if(kind==="pingpong")indices=indices.concat(indices.slice(1,-1).reverse());
+    return indices.map(index=>({index,ticks}));
+  }
+  function normalizeSequence(seq,count){
+    if(!Array.isArray(seq)||!seq.length||seq.length>LIMIT.sequence)throw Error("Цикл должен содержать от 1 до "+LIMIT.sequence+" шагов.");
+    return seq.map((s,i)=>{
+      if(!isObj(s)||!nat(s.index,0,count-1))throw Error("Шаг "+(i+1)+": нет такого кадра.");
+      if(!nat(s.ticks,1,LIMIT.ticks))throw Error("Шаг "+(i+1)+": длительность должна быть целой, 1–"+LIMIT.ticks+" тиков.");
+      return {index:s.index,ticks:s.ticks};
+    });
+  }
+  function parseMeta(input,dims){
+    let raw;
+    if(typeof input==="string"){if(encode(input).length>LIMIT.meta)throw Error("Метаданные больше 256 КиБ.");try{raw=JSON.parse(input);}catch(e){throw Error("Не разобран JSON .mcmeta: "+e.message);}}
+    else {const text=JSON.stringify(input);if(typeof text!=="string"||encode(text).length>LIMIT.meta)throw Error("Метаданные больше 256 КиБ или некорректны.");raw=JSON.parse(text);}
+    if(!isObj(raw)||!own(raw,"animation")||!isObj(raw.animation))throw Error("Нужен JSON-объект с разделом animation.");
+    const a=raw.animation;
+    const frameWidth=own(a,"width")?a.width:dims.width;
+    const frameHeight=own(a,"height")?a.height:dims.width;
+    if(own(a,"width")!==own(a,"height"))throw Error("Этот редактор поддерживает явные width и height только вместе.");
+    if(frameWidth!==dims.width)throw Error("Этот редактор работает с вертикальными листами: width должен равняться ширине PNG (не сетка из нескольких столбцов).");
+    const g=dimensions(dims.width,dims.height,frameHeight);
+    const ticks=own(a,"frametime")?a.frametime:1;
+    if(!nat(ticks,1,LIMIT.ticks))throw Error("frametime должен быть целым числом 1–"+LIMIT.ticks+".");
+    if(own(a,"interpolate")&&typeof a.interpolate!=="boolean")throw Error("interpolate должен быть true или false.");
+    let seq,warnings=[];
+    if(!own(a,"frames")||(Array.isArray(a.frames)&&a.frames.length===0)){
+      seq=defaults(g.count,ticks);if(own(a,"frames"))warnings.push("Пустой frames будет нормализован в последовательный цикл.");
+    } else {
+      if(!Array.isArray(a.frames)||a.frames.length>LIMIT.sequence)throw Error("frames должен быть массивом, до "+LIMIT.sequence+" шагов.");
+      seq=a.frames.map(s=>typeof s==="number"?{index:s,ticks}:isObj(s)?{index:s.index,ticks:own(s,"time")?s.time:ticks}:{index:NaN,ticks:NaN});
+    }
+    seq=normalizeSequence(seq,g.count);
+    const extraTop=Object.keys(raw).filter(k=>k!=="animation");
+    const extraAnimation=Object.keys(a).filter(k=>!["width","height","frametime","interpolate","frames"].includes(k));
+    if(extraTop.length||extraAnimation.length)warnings.push("Дополнительные поля верхнего уровня и animation сохранены, но не проверяются редактором.");
+    if(Array.isArray(a.frames)&&a.frames.some(s=>isObj(s)&&Object.keys(s).some(k=>!["index","time"].includes(k))))warnings.push("Неизвестные ключи внутри frames нормализуются в index/time.");
+    return{...g,ticks,interpolate:!!a.interpolate,seq,raw,warnings};
+  }
+  function metaFrom(asset){
+    const g=dimensions(asset.width,asset.height,asset.frameHeight), seq=normalizeSequence(asset.seq,g.count);
+    if(!nat(asset.ticks,1,LIMIT.ticks))throw Error("Базовый frametime вне лимита.");
+    const raw=isObj(asset.raw)?cleanJson(asset.raw):{};
+    const a=isObj(raw.animation)?raw.animation:{};
+    raw.animation={...a,width:asset.width,height:asset.frameHeight,frametime:asset.ticks,interpolate:!!asset.interpolate,frames:seq.map(s=>s.ticks===asset.ticks?s.index:{index:s.index,time:s.ticks})};
+    return raw;
+  }
+  function texturePath(namespace,path){
+    if(typeof namespace!=="string"||!namespace||namespace.length>64||!/^[a-z0-9_.-]+$/.test(namespace)||namespace==="."||namespace==="..")throw Error("Namespace: только a-z, 0-9, подчёркивание, точка, дефис.");
+    if(typeof path!=="string"||!path||path.length>200||!/^[a-z0-9_.\/-]+$/.test(path)||path.startsWith("/")||path.endsWith("/")||path.split("/").some(s=>s==="."||s===".."||!s)||path.toLowerCase().endsWith(".png"))throw Error("Путь: например block/crystal, без .png; только строчные ASCII, /, _, -, . и цифры.");
+    if(namespace.length>64||path.split("/").some(s=>s.length>80))throw Error("Слишком длинное имя.");
+    return "assets/"+namespace+"/textures/"+path+".png";
+  }
+  function modernVersion(value){
+    const a=Array.isArray(value)?value: String(value).trim().split(".").map(x=>/^\d+$/.test(x)?Number(x):NaN);
+    if(a.length<1||a.length>2||!nat(a[0],65)||!nat(a.length===2?a[1]:0))throw Error("Современный формат: major.minor, major ≥ 65 (например 69.0).");
+    // Bare numbers are normalized to explicit minor zero, not open ended ranges.
+    return[a[0],a.length===2?a[1]:0];
+  }
+  const versionCmp=(x,y)=>x[0]===y[0]?Math.sign(x[1]-y[1]):Math.sign(x[0]-y[0]);
+  function packMeta(settings){
+    const description=typeof settings.description==="string"?settings.description.trim():"";
+    if(!description||description.length>256)throw Error("Описание пакета: от 1 до 256 символов.");
+    if(settings.mode==="legacy"){
+      const legacy=typeof settings.legacy==="string"&&/^\d+$/.test(settings.legacy)?Number(settings.legacy):settings.legacy;
+      if(!nat(legacy,1,64))throw Error("Для старого формата pack_format: целое 1–64.");
+      return{pack:{pack_format:legacy,description}};
+    }
+    if(settings.mode!=="modern")throw Error("Выберите формат метаданных.");
+    const min=modernVersion(settings.min),max=modernVersion(settings.max);
+    if(versionCmp(min,max)>0)throw Error("Минимальный формат пакета больше максимального.");
+    return{pack:{description,min_format:min,max_format:max}};
+  }
+  function tickInfo(seq,tick){
+    if(!seq.length)return null;
+    const total=seq.reduce((acc,s)=>acc+s.ticks,0);
+    let t=((tick%total)+total)%total;
+    for(let i=0;i<seq.length;i++){if(t<seq[i].ticks)return {step:i,progress:t/seq[i].ticks,index:seq[i].index,nextIndex:seq[(i+1)%seq.length].index,total};t-=seq[i].ticks;}
+    return null;
+  }
+  function validation(asset){
+    let errors=[],warnings=[],count=0,duration=0,path="";
+    try{path=texturePath(asset.namespace,asset.path);}catch(e){errors.push(e.message);}
+    try{const g=dimensions(asset.width,asset.height,asset.frameHeight);count=g.count;const m=metaFrom(asset);duration=asset.seq.reduce((sum,s)=>sum+s.ticks,0);if(count===1)warnings.push("Только один исходный кадр: движения не будет.");if(new Set(asset.seq.map(s=>s.index)).size<count)warnings.push("Некоторые исходные кадры не используются в цикле.");if(!power2(g.frameWidth)||!power2(g.frameHeight))warnings.push("Степень двойки обычно лучше подходит для атласов и mipmaps.");if(g.frameWidth!==g.frameHeight)warnings.push("Прямоугольные кадры: фактический вид зависит от модели/атласа.");if(Object.keys(m).some(k=>k!=="animation")||Object.keys(m.animation).some(k=>!["width","height","frametime","interpolate","frames"].includes(k)))warnings.push("Дополнительные ключи .mcmeta сохранены, но не валидировались.");if(Array.isArray(asset.raw?.animation?.frames)&&asset.raw.animation.frames.some(s=>isObj(s)&&Object.keys(s).some(k=>!["index","time"].includes(k))))warnings.push("Неизвестные ключи внутри frames будут отброшены при нормализации index/time.");}catch(e){errors.push(e.message);}
+    return{errors,warnings,count,duration,path};
+  }
+  function checkPack(assets,settings,verifyPng=true){
+    const errors=[],warnings=[],rows=[],paths=new Set();let byteSize=0,meta;
+    if(!assets.length||assets.length>LIMIT.assets)errors.push("Пакет должен включать 1–"+LIMIT.assets+" текстур.");
+    try{meta=packMeta(settings);}catch(e){errors.push(e.message);}
+    for(const a of assets){
+      let v=validation(a);let p=v.path;
+      if(!a.png||!(a.png instanceof Uint8Array))v.errors.push("Нет бинарного PNG.");
+      else {
+        if(verifyPng)try{const actual=pngInfo(a.png);if(actual.width!==a.width||actual.height!==a.height)v.errors.push("PNG и параметры изображения расходятся.");}catch(e){v.errors.push(e.message);}
+        byteSize+=a.png.length;
+      }
+      if(p&&paths.has(p))v.errors.push("Дублирующийся путь в пакете.");
+      if(p)paths.add(p);
+      const name=a.path||a.name||"Текстура";
+      errors.push(...v.errors.map(x=>name+": "+x));warnings.push(...v.warnings.map(x=>name+": "+x));
+      rows.push({name, ...v});
+    }
+    if(byteSize>LIMIT.pack)errors.push("Размер входных PNG превышает 64 МиБ.");
+    return{errors,warnings,rows,meta,byteSize};
+  }
+  function safeZipName(name){
+    return typeof name==="string"&&name.length>0&&name.length<65000&&!name.startsWith("/")&&!name.endsWith("/")&&!name.includes("\\")&&!name.includes("\0")&&!/^[A-Za-z]:/.test(name)&&!name.split("/").some(s=>!s||s==="."||s==="..");
+  }
+  function zipStore(entries){
+    if(!Array.isArray(entries)||!entries.length||entries.length>65535)throw Error("Неверное количество ZIP-файлов.");
+    const seen=new Set(),prepared=[];
+    let localLength=0,centralLength=0;
+    for(const entry of entries){
+      if(!safeZipName(entry.name)||seen.has(entry.name))throw Error("Небезопасный или повторный путь ZIP.");
+      seen.add(entry.name);
+      const name=encode(entry.name),data=entry.bytes instanceof Uint8Array?entry.bytes:encode(entry.bytes);
+      if(name.length>65535)throw Error("Слишком длинное имя ZIP.");
+      const crc=crc32(data);
+      prepared.push({name,data,crc,offset:localLength});
+      localLength+=30+name.length+data.length;centralLength+=46+name.length;
+      if(localLength+centralLength+22>LIMIT.pack+8*1024*1024)throw Error("ZIP превышает лимит редактора.");
+    }
+    const out=new Uint8Array(localLength+centralLength+22),dv=new DataView(out.buffer);
+    const u16=(pos,n)=>dv.setUint16(pos,n,true),u32=(pos,n)=>dv.setUint32(pos,n,true);
+    const flags=0x800,time=0,date=(46<<9)|(1<<5)|1; // 2026-01-01 fixed, reproducible.
+    let p=0,q=localLength;
+    for(const e of prepared){
+      u32(p,0x04034b50);u16(p+4,20);u16(p+6,flags);u16(p+8,0);u16(p+10,time);u16(p+12,date);u32(p+14,e.crc);u32(p+18,e.data.length);u32(p+22,e.data.length);u16(p+26,e.name.length);u16(p+28,0);
+      out.set(e.name,p+30);out.set(e.data,p+30+e.name.length);p+=30+e.name.length+e.data.length;
+      u32(q,0x02014b50);u16(q+4,20);u16(q+6,20);u16(q+8,flags);u16(q+10,0);u16(q+12,time);u16(q+14,date);u32(q+16,e.crc);u32(q+20,e.data.length);u32(q+24,e.data.length);u16(q+28,e.name.length);u16(q+30,0);u16(q+32,0);u16(q+34,0);u16(q+36,0);u32(q+38,0);u32(q+42,e.offset);out.set(e.name,q+46);q+=46+e.name.length;
+    }
+    u32(q,0x06054b50);u16(q+4,0);u16(q+6,0);u16(q+8,prepared.length);u16(q+10,prepared.length);u32(q+12,centralLength);u32(q+16,localLength);u16(q+20,0);
+    return out;
+  }
+
+  // Read only ordinary single-volume ZIP32 archives. No extraction to disk.
+  function openZip(input){
+    const bytes=input instanceof Uint8Array?input:new Uint8Array(input);
+    if(bytes.length<22||bytes.length>LIMIT.pack)throw Error("ZIP должен быть обычным архивом до 64 МиБ.");
+    const dv=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength),u16=p=>dv.getUint16(p,true),u32=p=>dv.getUint32(p,true);
+    let eocd=-1;
+    for(let i=bytes.length-22;i>=Math.max(0,bytes.length-65557);i--)if(u32(i)===0x06054b50&&i+22+u16(i+20)===bytes.length){eocd=i;break;}
+    if(eocd<0)throw Error("Конец ZIP не найден (архив повреждён или не ZIP).");
+    if(u16(eocd+4)!==0||u16(eocd+6)!==0||u16(eocd+8)!==u16(eocd+10))throw Error("Многотомные ZIP не поддерживаются.");
+    const count=u16(eocd+10),csize=u32(eocd+12),coff=u32(eocd+16);
+    if(count===65535||csize===0xffffffff||coff===0xffffffff)throw Error("ZIP64 не поддерживается.");
+    if(count>LIMIT.zipEntries||coff+csize!==eocd)throw Error("Таблица ZIP повреждена или более "+LIMIT.zipEntries+" записей.");
+    let entries=[],seen=new Set(),ranges=[],p=coff,total=0;
+    const decoder=new TextDecoder("utf-8",{fatal:true});
+    for(let i=0;i<count;i++){
+      if(p+46>eocd||u32(p)!==0x02014b50)throw Error("Повреждённая таблица ZIP.");
+      const madeBy=u16(p+4)>>>8,flags=u16(p+8),method=u16(p+10),crc=u32(p+16),compressed=u32(p+20),size=u32(p+24),nameLen=u16(p+28),extraLen=u16(p+30),commentLen=u16(p+32),disk=u16(p+34),ext=u32(p+38),off=u32(p+42);
+      const nstart=p+46,next=nstart+nameLen+extraLen+commentLen;
+      if(next>eocd||!nameLen||disk!==0)throw Error("Неверные поля ZIP.");
+      if((flags&~0x080e)!==0||flags&1)throw Error("Зашифрованные или нестандартные записи ZIP не поддерживаются.");
+      if(![0,8].includes(method))throw Error("ZIP использует неподдерживаемый метод сжатия "+method+".");
+      if(compressed===0xffffffff||size===0xffffffff||off===0xffffffff)throw Error("ZIP64 не поддерживается.");
+      if(madeBy===3&&((ext>>>16)&0xf000)===0xa000)throw Error("Символические ссылки в ZIP не поддерживаются.");
+      const nbytes=bytes.subarray(nstart,nstart+nameLen);let name;try{name=decoder.decode(nbytes);}catch(_){throw Error("Имя файла ZIP не в ASCII/UTF-8.");}
+      const isDir=name.endsWith("/");
+      if(!safeZipName(isDir?name.slice(0,-1):name)||seen.has(name)||/[\x00-\x1f\x7f]/.test(name))throw Error("Небезопасный или повторный путь внутри ZIP.");
+      seen.add(name);
+      if(isDir&&(size!==0||compressed!==0&&method===0))throw Error("Каталог ZIP содержит данные.");
+      if(method===0&&compressed!==size)throw Error("Размер несжатой записи ZIP не совпадает.");
+      total+=size;if(total>LIMIT.zipExpanded)throw Error("Распакованный ZIP превышает лимит 128 МиБ.");
+      if(off+30>coff||u32(off)!==0x04034b50)throw Error("Локальная запись ZIP отсутствует.");
+      const localFlags=u16(off+6),localMethod=u16(off+8),localNameLen=u16(off+26),localExtraLen=u16(off+28),dataOffset=off+30+localNameLen+localExtraLen;
+      if(localFlags!==flags||localMethod!==method||localNameLen!==nameLen||dataOffset+compressed>coff)throw Error("Локальная запись ZIP расходится с таблицей.");
+      if(!nbytes.every((x,j)=>bytes[off+30+j]===x))throw Error("Имя локальной записи ZIP расходится с таблицей.");
+      if(!(flags&8)&&(u32(off+14)!==crc||u32(off+18)!==compressed||u32(off+22)!==size))throw Error("Локальные размеры или CRC ZIP расходятся с таблицей.");
+      ranges.push([off,dataOffset+compressed]);entries.push({name,isDir,method,crc,compressed,size,dataOffset});p=next;
+    }
+    if(p!==eocd)throw Error("Рассогласование размера таблицы ZIP.");
+    ranges.sort((a,b)=>a[0]-b[0]);for(let i=1;i<ranges.length;i++)if(ranges[i][0]<ranges[i-1][1])throw Error("Записи ZIP пересекаются.");
+    const byName=new Map(entries.map(e=>[e.name,e]));
+    async function read(name,max=LIMIT.file){
+      const e=byName.get(name);if(!e||e.isDir)throw Error("Файл не найден в ZIP: "+name);
+      if(e.size>max)throw Error("Запись ZIP превышает лимит: "+name);
+      const raw=bytes.subarray(e.dataOffset,e.dataOffset+e.compressed);let out;
+      if(e.method===0)out=raw.slice();
+      else {
+        if(typeof DecompressionStream!=="function")throw Error("Браузер не умеет распаковывать DEFLATE ZIP; попробуй современный Chromium/Firefox или ZIP без сжатия.");
+        let ds;try{ds=new DecompressionStream("deflate-raw");}catch(_){throw Error("Браузер не поддерживает DEFLATE raw; используй ZIP без сжатия.");}
+        const reader=new Blob([raw]).stream().pipeThrough(ds).getReader();let parts=[],len=0;
+        try{
+          while(true){const {done,value}=await reader.read();if(done)break;len+=value.length;if(len>e.size||len>max){await reader.cancel();throw Error("Фактический размер распакованного файла превышает объявленный.");}parts.push(value);}
+        }catch(err){try{await reader.cancel();}catch(_){}throw Error("DEFLATE: "+err.message);}
+        out=new Uint8Array(len);let pos=0;for(const value of parts){out.set(value,pos);pos+=value.length;}
+      }
+      if(out.length!==e.size||crc32(out)!==e.crc)throw Error("Размер или CRC распакованной записи не совпадает: "+name);
+      return out;
+    }
+    return{entries,has:name=>byName.has(name),read,size:bytes.length,expandedSize:total};
+  }
+  function inspectPackMeta(raw){
+    let errors=[],warnings=[],summary={};
+    if(!isObj(raw)||!isObj(raw.pack))return{errors:["pack.mcmeta не содержит объект pack."],warnings,summary};
+    const p=raw.pack;
+    if(!own(p,"description")||p.description===null)errors.push("pack.mcmeta: не указано описание.");
+    summary.description=typeof p.description==="string"?p.description.slice(0,160):"Компонент текста/другой формат";
+    if(own(p,"pack_format")){
+      summary.pack_format=p.pack_format;if(!nat(p.pack_format,1))errors.push("pack_format должен быть положительным целым.");
+    }
+    const version=(v,max=false)=>{
+      let a=Array.isArray(v)?v:[v];if(a.length<1||a.length>2||!nat(a[0],1)||(a.length===2&&!nat(a[1])))throw Error("Неверное min_format или max_format.");
+      return[a[0],a.length===2?a[1]:max?0x7fffffff:0];
+    };
+    if(own(p,"min_format")||own(p,"max_format")){
+      summary.min_format=p.min_format;summary.max_format=p.max_format;
+      try{
+        const lo=version(p.min_format),hi=version(p.max_format,true);
+        if(versionCmp(lo,hi)>0)errors.push("min_format > max_format.");
+        if(lo[0]>=65&&own(p,"supported_formats"))errors.push("В новом диапазоне от 65 поле supported_formats не допускается.");
+        if(lo[0]<65){
+          if(!own(p,"pack_format")||!own(p,"supported_formats"))errors.push("Диапазон включает старый формат: нужны pack_format и supported_formats.");
+          warnings.push("Смешанный диапазон старого и нового форматов: содержимое supported_formats этим инструментом не проверяется.");
+        }
+      }catch(e){errors.push(e.message);}
+    } else if(!own(p,"pack_format"))errors.push("В pack.mcmeta отсутствуют поля версии.");
+    else if(nat(p.pack_format,65))warnings.push("Для современного формата от 65 обычно нужны min_format и max_format. Проверь версию игры.");
+    if(own(p,"supported_formats"))summary.supported_formats=p.supported_formats;
+    return {errors,warnings,summary};
+  }
+  async function inspectZip(input){
+    const archive=openZip(input),report={scope:"ZIP32: pack.mcmeta и анимированные текстуры основного слоя; модели, атласы, overlays и запуск игры не проверяются.",files:archive.entries.filter(e=>!e.isDir).length,zipBytes:archive.size,expandedBytes:archive.expandedSize,pack:null,errors:[],warnings:[],textures:[],incomplete:false,stagedCount:0};
+    const decoder=new TextDecoder("utf-8",{fatal:true});
+    async function json(name){return JSON.parse(decoder.decode(await archive.read(name,LIMIT.meta)));}
+    if(!archive.has("pack.mcmeta"))report.errors.push("pack.mcmeta отсутствует в корне ZIP (возможно, лишняя папка-обёртка).");
+    else try{const p=inspectPackMeta(await json("pack.mcmeta"));report.pack=p.summary;report.errors.push(...p.errors);report.warnings.push(...p.warnings);}catch(e){report.errors.push("pack.mcmeta: "+e.message);}
+    const pattern=/^assets\/([a-z0-9_.-]+)\/textures\/(.+)\.png\.mcmeta$/;
+    const relevant=archive.entries.filter(e=>!e.isDir&&pattern.test(e.name));
+    const mismatchedPaths=archive.entries.filter(e=>!e.isDir&&e.name.startsWith("assets/")&&/\/textures\/.+\.png\.mcmeta$/i.test(e.name)&&!pattern.test(e.name));
+    for(const e of mismatchedPaths.slice(0,15))report.warnings.push("Нестандартное имя sidecar: "+e.name);
+    const otherPng=archive.entries.filter(e=>!e.isDir&&/^assets\/[a-z0-9_.-]+\/textures\/.+\.png$/.test(e.name)&&!archive.has(e.name+".mcmeta")).length;
+    report.staticPngWithoutSidecar=otherPng;
+    if(relevant.length>LIMIT.zipMetaEntries){report.incomplete=true;report.warnings.push("Проверены первые "+LIMIT.zipMetaEntries+" sidecar из "+relevant.length+". Остальные не просмотрены.");}
+    if(archive.entries.some(e=>!e.isDir&&/\/assets\/[^/]+\/textures\/.*\.png\.mcmeta$/.test(e.name)&&!e.name.startsWith("assets/")))report.warnings.push("Sidecar в overlay/вложенных каталогах не анализируются.");
+    let staged=[],stagedBytes=0;
+    for(const entry of relevant.slice(0,LIMIT.zipMetaEntries)){
+      const m=entry.name.match(pattern),ns=m[1],path=m[2],name=entry.name.slice(0,-7); // remove '.mcmeta'
+      let row={file:entry.name,state:"ok",detail:""};report.textures.push(row);
+      try{
+        const expected=texturePath(ns,path);if(expected!==name||!archive.has(name))throw Error("Нет соответствующего PNG в этом же пути.");
+        const meta=await json(entry.name);
+        if(!isObj(meta))throw Error("Sidecar не является объектом JSON.");
+        if(!own(meta,"animation")){row.state="skip";row.detail="Нет animation; не анимированный sidecar.";continue;}
+        const png=await archive.read(name,LIMIT.file),info=pngInfo(png),parsed=parseMeta(meta,info);
+        const asset={namespace:ns,path,name:name.split("/").at(-1),png,width:info.width,height:info.height,frameHeight:parsed.frameHeight,ticks:parsed.ticks,seq:parsed.seq,interpolate:parsed.interpolate,raw:meta};
+        const v=validation(asset);if(v.errors.length)throw Error(v.errors.join(" "));
+        row.detail=parsed.count+" кадров · "+parsed.seq.length+" шагов · "+v.duration+" т";
+        if(v.warnings.length||parsed.warnings.length){row.state="warning";row.detail+="; "+[...v.warnings,...parsed.warnings].join(" ");}
+        if(staged.length<LIMIT.assets&&stagedBytes+png.length<=LIMIT.pack){staged.push(asset);stagedBytes+=png.length;row.staged=true;}
+        else{row.staged=false;row.detail+="; превышен лимит импорта, проверка выполнена.";report.incomplete=true;}
+      }catch(e){row.state=e.message.startsWith("Этот редактор")?"skip":"error";row.detail=e.message;}
+    }
+    report.stagedCount=staged.length;report.errorTextures=report.textures.filter(r=>r.state==="error").length;report.skippedTextures=report.textures.filter(r=>r.state==="skip").length;
+    return{report,staged};
+  }
+  const stringify=x=>JSON.stringify(x,null,2)+"\n";
+  function buildPack(assets,settings){
+    const check=checkPack(assets,settings);
+    if(check.errors.length)throw Error(check.errors.join("\n"));
+    let entries=[{name:"pack.mcmeta",bytes:stringify(check.meta)}];
+    for(const a of assets){
+      const p=texturePath(a.namespace,a.path);
+      entries.push({name:p,bytes:a.png},{name:p+".mcmeta",bytes:stringify(metaFrom(a))});
+    }
+    return{bytes:zipStore(entries),entries:entries.map(x=>x.name),check};
+  }
+  function slug(name){
+    let s=String(name).replace(/\.png$/i,"").toLowerCase().replace(/[^a-z0-9_.-]+/g,"_").replace(/^[._-]+|[._-]+$/g,"").slice(0,60);
+    return s||"texture";
+  }
+  return{LIMIT,crc32,pngInfo,dimensions,defaults,preset,normalizeSequence,parseMeta,metaFrom,texturePath,modernVersion,packMeta,tickInfo,validation,checkPack,zipStore,openZip,inspectPackMeta,inspectZip,buildPack,stringify,slug};
+});
+</script>
+<script>window.RELAY_DEMO = [{"name":"abyss_crystal.png","namespace":"oncilla","path":"block/abyss_crystal","base64":"iVBORw0KGgoAAAANSUhEUgAAACAAAAGACAYAAADMEWCuAAAGB0lEQVR42u2dT2gcZRjGn10ixDXak4JgIWBSxosYcg1LQ1G8JJCSSwQhRBAhCRQFxcJ6SGAPglJcwVstIu5FG7QUxCAtixAUl4oKWUwLPekhCB7sWhAZTzOdnXwz8/15Z2Y3eV4IbDabed/9dufb7/l977MDMEY9xqdmfJf/r0okdyniSAGH31/wdZNPrqzhx/3rIiNh9KyDnzcOe77XaPk/+H+F95ker2Iz5Ot77fC+U4/4ePHhJwEA9el5AMD927cq4u+BePK5iRrmJmoDj+kc3DB+OcZsXoa5iRqaV7sP7lhCOAqdgxuoT89jfGrG1xmJqumzn5uo4bu/+6mP995t5nsadr7ZD2/XX3gmvP3qzh48/Ck7DwTPvjZbPzr0AD7e+ChMDgD1nd+MJimjEXhl9T3x03qgAK/R8n/993dl1f1ux+jAqveB6vgDZ0Fve7OyDAw84P7tW5Wkobzz1U2jolTHr6oepHMw3eTx4uPHtzoLdJL33rwoPxH1ux3c0RnqSPKsyUhrBEzmdpPkVlNx9Gyozdadklt/Fhwt5jWr5MYfxzqzm0ly5wgmFtvFiFgRomtCk5h+/R3/v3uHOL24YH2MMZukwe3nVpeif/IB4OD9rUouBQSJD29+i+evfAgA2F3dCP8e3IfIXK9TTMX2GQfJL3U/x4XZ5XgR2F3dwONnz2UWUhEafgDAT1d2Bn4XGQHdgmxefwaDgGI4AYVpcpUiTtMX4oBiq7+vBBReo6VVAAFFNW2plQUomle7uLbTw9f//GFdRDVRw219US6gSNOIBBS5AQpdSWYLKKwKSDunTQGF6FRsCyhECjAFFGnzSiGAore9iTgbKhxQJM0rpQMKrRHwGi0/2JiIFxMUlDug8Botv7e9WZEGFE5KJl6MDR1xWhOeXlwI2YAtmjH+pySBGghT8gHyAWpFBvnA8eQDqjVdGh8QiXgnRaD3dflALp+GI8sHxJblcT4QRkYDg2rL1mgEJPhA0rKcDQzkA+QDpTcwGIHKfrdjnDxrWlbOhPGZK62RxSV56lScNHOVwgfSTk0VH5hcWYPufkFuDQwBTyAfIB8gHyAfYDBGO7K8Brlu0+t+Grp20zklH5+acWIDzguS9b12yAds2MDJARQi6wEXQOE8AifHYZHGAyUAhZW/IA4onl48az13OPkLpACFsb+AgCJvQEGHxWg0MCTFE2em0Pn0LevkIoBicmUNd9uXrRlB6YBChA9cO78WgopS+MD4Y7WoWiYfIB9gMIoXqaUsyaLJ6S+gv8BFntNfQH8B+wcoz+kvoL+A/gL2D7B/gHyAfIDBIB8YTn+BqnOC/oJC+UBWmPKBNF1QyPZ9nDc4j4ANH7A2OJAPkA+UwgeyOGHu2/dJvSSFbt9Hz1tu36cVQ38B+QD5APkA+QCD8jw3eZ7lLeD1C46NPGd3Pe3/vH4Br1/A7np21/P6BU7B6xfw+gXkA+QDDMrzoe2uz00dxxNJmN+rNsnX99oDEj0+Eib+gjGb5IFCBoBf/HsDRdSn53G3fRnLZcvzqAdx9OR51muYuzyP7veXJs9VGpG7567yXHQqpvl9pOS56Bel2sjztO+20H5maW+miz9/huazLx1jeZ70Gkb3DnKX52n+wdLYgESISTNbWUY+QD5APsAgHyAfMPIX6PIBpwJUnRNRrSi9fW+8JgwkelSkLix5IR8AzBoZCuED4tcvOMoH/FCid5bOqOW+re1Xig+IXL+AfIB84OTwgfjEUfj2fdrEIb19Tz7gvB5U8YHCv0hZNSq630dEPkA+QD5APkB5Tnk+nPI8yVsQl+fXP9jF+YdOOclzK3UcyHMAeLv5JT7ZetlKGVu/B6Lm90e9p+S/HE9anouPALvrKc9zk+cm63kbee58/QJXea46/pjqQXnKcyt/Abvrs4sZ4e760s3vQ7EwtY7Sr+gkASLIB8gHyAcYBBQEFPQX0F9AfwH9BQQU7B+gv4D+AvoLRGQ4/QXkA+QD5AMM8gHygePlL4hG0ElBfwH9BRJ8gP4C8gHyAaMRoL+AfMCkGPoLyAfIB8gHRp4P/A95OQbeCCfN+wAAAABJRU5ErkJggg==","meta":{"animation":{"width":32,"height":32,"frametime":2,"interpolate":false,"frames":[{"index":0,"time":4},1,2,3,4,5,6,7,8,9,10,11]}}},{"name":"ember_core.png","namespace":"oncilla","path":"item/ember_core","base64":"iVBORw0KGgoAAAANSUhEUgAAABAAAACACAYAAAAClekiAAABhElEQVR42u2Yv07CUBTGv3sxmhBwI2VgZeYNGgYWfIIOPEAXRnadHVn6AB36BLo4EAZ24+hqog2JgzUOaHIdzG1O8bbXNmCwnjM17TnfPf3z/XpaYN/R6g1U0XH5k+IiEWkrnvWbhZ1IW7HvOYUi0lasI0/E2IFOBoDOeJQK0f1GAaruew4645H1zkjT6rRYdM8yXehQi6nKCFDVIIqxvr75Sny6SrfpabQny2wHrw+3AgAu79/SZFoYRHGmA50vTOe3fbF8z0EQxam4LgaAI9NFol0AAEjxdoiyzz9dfaemqnMwUGoNlG8CZYGi838fKEnoQgznIpcHpns96zcznVEmMFCYB8yDP8uDnQ8Y0ub3JHRzYcI8YB4wD/bFA7WYqvZkiTI84PmA7Vw3O+v/AZXtrP8H/MPXO9v54OysH+fKdhbDueC3M9uZv94PkQdJ6Fp50Cha+eNuDd9zcPK4wer5Hcen3fPNS3zB0zrzgHnA436rN1B6hqjMAzoSMw+YBzXiwScEWHXQrc/ejwAAAABJRU5ErkJggg==","meta":{"animation":{"width":16,"height":16,"frametime":3,"interpolate":false,"frames":[0,1,2,3,4,5,6,7,6,5,4,3,2,1]}}}];</script>
+<script>(function(){
+"use strict";
+const C=RelayCore,$=id=>document.getElementById(id);
+const state={assets:[],active:null,nextId:1,playing:false,tick:0,manualFrame:null,lastTime:0,raf:0,speed:1,metaDirty:false,sizeDirty:false,busy:false,changed:false,toastTimer:0,highlight:null,lastDraw:"",zipInspection:null};
+const reduced=matchMedia("(prefers-reduced-motion: reduce)");
+const F=$("preview").getContext("2d",{alpha:true});F.imageSmoothingEnabled=false;
+const current=()=>state.assets.find(a=>a.id===state.active)||null;
+const numberField=id=>Number($(id).value);
+const plural=(n,one,few,many)=>n%100>=11&&n%100<=14?many:n%10===1?one:n%10>=2&&n%10<=4?few:many;
+const bytesText=n=>n<1024?n+" Б":n<1048576?(n/1024).toFixed(n<10240?1:0)+" КиБ":(n/1048576).toFixed(2)+" МиБ";
+const settings=()=>({description:$("packDescription").value,mode:$("packMode").value,min:$("minFormat").value,max:$("maxFormat").value,legacy:$("legacyFormat").value,name:$("packName").value});
+const validFilename=str=>String(str||"Oncilla-textures").trim().replace(/[^a-zA-Z0-9._ -]/g,"_").replace(/^[. ]+|[. ]+$/g,"").slice(0,64)||"Oncilla-textures";
+function tell(message,error=false){const t=$("toast");clearTimeout(state.toastTimer);t.textContent=message;t.classList.toggle("error",error);t.hidden=false;state.toastTimer=setTimeout(()=>{t.hidden=true;},error?9000:4200);}
+function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
+function changed(){state.changed=true;}
+function guard(allowSize=false){
+  if(state.busy){tell("Подожди завершения импорта.",true);return false;}
+  if(state.metaDirty){tell("Сначала примени изменения JSON или сбрось поле.",true);$("metaText").focus();return false;}
+  if(!allowSize&&state.sizeDirty){tell("Сначала примени или сбрось новый размер / тики.",true);$("frameHeight").focus();return false;}
+  return true;
+}
+function setBusy(x){state.busy=x;for(const id of ["importStrips","importFrames","importMeta","inspectZip","addZipTextures","exportZipReport","openProject","loadDemo","exportTop","exportPack","saveProject","applyMeta","applySize","resetSize","exportMeta","exportReport"]){$(id).disabled=x||(!current()&&["importMeta","applyMeta","applySize","resetSize","exportMeta"].includes(id));}$("dropZone").classList.toggle("busy",x);}
+function setMetaDirty(x){state.metaDirty=x;$("metaDirty").hidden=!x;}
+function setSizeDirty(x){state.sizeDirty=x;$("applySize").classList.toggle("pending",x);}
+function refreshSizeFields(a){$("frameHeight").value=a?String(a.frameHeight):"";$("baseTicks").value=a?String(a.ticks):"";setSizeDirty(false);}
+function refreshMeta(a){
+  let raw="";
+  if(a){
+    try{raw=C.stringify(C.metaFrom(a));}
+    catch(_){raw=C.stringify({...(a.raw||{}),animation:{width:a.width,height:a.frameHeight,frametime:a.ticks,interpolate:!!a.interpolate,frames:a.seq.map(s=>s.ticks===a.ticks?s.index:{index:s.index,time:s.ticks})}});}
+  }
+  $("metaText").value=raw;setMetaDirty(false);
+}
+function base64Decode(s){
+  if(typeof s!=="string"||s.length>Math.ceil(C.LIMIT.file/3)*4+4||s.length%4!==0||!/^[A-Za-z0-9+/]*={0,2}$/.test(s))throw Error("Некорректный base64 PNG в проекте.");
+  const b=atob(s),x=new Uint8Array(b.length);for(let i=0;i<b.length;i++)x[i]=b.charCodeAt(i);return x;
+}
+function base64Encode(x){let out="";for(let i=0;i<x.length;i+=32768)out+=String.fromCharCode(...x.subarray(i,i+32768));return btoa(out);}
+function releaseImage(a){if(a?.bitmap&&typeof a.bitmap.close==="function")a.bitmap.close();}
+async function decodePng(bytes){
+  const info=C.pngInfo(bytes),blob=new Blob([bytes],{type:"image/png"});
+  let bitmap;
+  if(typeof createImageBitmap==="function"){try{bitmap=await createImageBitmap(blob);}catch(_){}}
+  if(!bitmap){
+    const url=URL.createObjectURL(blob);
+    try{bitmap=await new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(Error("Браузер не смог декодировать PNG."));img.src=url;});}
+    finally{URL.revokeObjectURL(url);}
+  }
+  if(bitmap.width!==info.width||bitmap.height!==info.height){if(typeof bitmap.close==="function")bitmap.close();throw Error("Размер декодированного PNG не совпадает с IHDR.");}
+  return{...info,bitmap};
+}
+function ensureCapacity(extraCount,extraSize){const existing=state.assets.reduce((n,a)=>n+a.png.length,0);if(state.assets.length+extraCount>C.LIMIT.assets)throw Error("В одном проекте до "+C.LIMIT.assets+" текстур.");if(existing+extraSize>C.LIMIT.pack)throw Error("Общий размер PNG превышает 64 МиБ.");}
+function uniquePath(ns,base,against=state.assets){let path=base,n=2;while(against.some(a=>a.namespace===ns&&a.path===path)){path=base+"_"+n;n++;}return path;}
+async function newAsset(name,bytes,opts={}){
+  const info=await decodePng(bytes);
+  const a={id:state.nextId++,name:String(name).slice(0,160),namespace:opts.namespace??"oncilla",path:opts.path??uniquePath("oncilla","block/"+C.slug(name)),png:bytes,width:info.width,height:info.height,frameHeight:opts.frameHeight??info.width,ticks:opts.ticks??2,seq:[],raw:{},interpolate:false,isDemo:opts.isDemo===true,bitmap:info.bitmap};
+  try{
+    if(opts.meta!==undefined){const m=C.parseMeta(opts.meta,a);Object.assign(a,{frameHeight:m.frameHeight,ticks:m.ticks,seq:m.seq,interpolate:m.interpolate,raw:m.raw});}
+    else {try{const g=C.dimensions(a.width,a.height,a.frameHeight);a.seq=C.defaults(g.count,a.ticks);}catch(_){a.seq=[{index:0,ticks:a.ticks}];}}
+    return a;
+  }catch(e){releaseImage(a);throw e;}
+}
+function select(a){
+  pause();state.active=a?.id??null;state.tick=0;state.manualFrame=null;state.lastDraw="";setMetaDirty(false);setSizeDirty(false);renderAll();
+}
+function resetPlayback(){
+  pause();state.tick=0;state.manualFrame=null;state.lastDraw="";
+}
+function activeGeometry(a){try{return C.dimensions(a.width,a.height,a.frameHeight);}catch(_){return null;}}
+function validActive(a){const g=a&&activeGeometry(a);if(!g)return false;try{C.normalizeSequence(a.seq,g.count);return true;}catch(_){return false;}}
+function drawSourceFrame(canvas,a,index,alpha=1,clear=true){
+  if(!a)return;
+  const g=activeGeometry(a),sw=a.width,sh=g?g.frameHeight:a.height,sy=g?index*sh:0;
+  if(canvas.width!==sw||canvas.height!==sh){canvas.width=sw;canvas.height=sh;}
+  const ctx=canvas.getContext("2d");ctx.imageSmoothingEnabled=false;ctx.globalAlpha=alpha;if(clear)ctx.clearRect(0,0,sw,sh);
+  ctx.drawImage(a.bitmap,0,sy,sw,sh,0,0,sw,sh);ctx.globalAlpha=1;
+}
+function drawPreview(force=false){
+  const a=current(),g=a&&activeGeometry(a);
+  $("emptyStage").hidden=!!a;$("preview").hidden=!a;
+  if(!a){$("frameNumber").textContent="—";$("frameStatus").textContent="Нет текстуры";$("durationLabel").textContent="0 т";$("elapsed").textContent="0 т";return;}
+  if(!g||!validActive(a)){drawSourceFrame($("preview"),a,0);$("frameNumber").textContent="—";$("frameStatus").textContent="Исправь размер / цикл";$("scrub").max=0;$("scrub").value=0;$("durationLabel").textContent="0 т";$("elapsed").textContent="0 т";return;}
+  const ti=C.tickInfo(a.seq,state.tick);if(!ti)return;
+  const shown=state.manualFrame!==null?state.manualFrame:ti.index;
+  const isManual=state.manualFrame!==null;
+  const alpha=!isManual&&a.interpolate&&state.playing?ti.progress:0;
+  const ghost=$("ghost").checked;
+  const key=a.id+"/"+shown+"/"+(alpha?alpha.toFixed(2):0)+"/"+ghost+"/"+ti.nextIndex;
+  if(force||key!==state.lastDraw){
+    const cnv=$("preview");
+    if(cnv.width!==a.width||cnv.height!==a.frameHeight){cnv.width=a.width;cnv.height=a.frameHeight;}
+    const ctx=cnv.getContext("2d");ctx.imageSmoothingEnabled=false;ctx.clearRect(0,0,cnv.width,cnv.height);
+    if(alpha>0&&ti.nextIndex!==shown){ctx.globalCompositeOperation="source-over";drawSourceFrame(cnv,a,shown,1-alpha,false);ctx.globalCompositeOperation="lighter";drawSourceFrame(cnv,a,ti.nextIndex,alpha,false);ctx.globalCompositeOperation="source-over";}
+    else drawSourceFrame(cnv,a,shown);
+    if(ghost)drawSourceFrame(cnv,a,isManual?(shown+1)%g.count:ti.nextIndex,.23,false);
+    state.lastDraw=key;
+  }
+  const whole=Math.floor(state.tick);
+  $("scrub").max=Math.max(0,ti.total-1);$("scrub").value=whole;
+  const marker=String(shown).padStart(2,"0"),all=String(g.count-1).padStart(2,"0");
+  if($("frameNumber").dataset.marker!==marker+"/"+all){$("frameNumber").textContent=marker;const span=el("span","", "/"+all);$("frameNumber").append(span);$("frameNumber").dataset.marker=marker+"/"+all;}
+  $("frameStatus").textContent=isManual?"Исходный кадр · вне цикла":"Шаг "+(ti.step+1)+" / "+a.seq.length+" · "+a.seq[ti.step].ticks+" т";
+  $("elapsed").textContent=whole+" т";
+  $("durationLabel").textContent=ti.total+" т · "+(ti.total/20).toFixed(2)+" с";
+  updateHighlight(isManual?null:ti.step,shown);
+}
+function updateHighlight(step,frame){
+  if(state.highlight&&state.highlight[0]===step&&state.highlight[1]===frame)return;
+  state.highlight=[step,frame];
+  document.querySelectorAll(".timeline-row,.ticksegment").forEach(n=>n.classList.toggle("active",step!==null&&Number(n.dataset.index)===step));
+  document.querySelectorAll(".filmcell").forEach(n=>n.classList.toggle("active",Number(n.dataset.frame)===frame));
+}
+function updatePlayButton(){$("play").textContent=state.playing?"Пауза":"Пуск";$("play").classList.toggle("playing",state.playing);$("play").setAttribute("aria-label",state.playing?"Пауза":"Запустить цикл");$("previewMode").textContent=state.playing?"ЦИКЛ ИДЁТ":"ПРЕВЬЮ";}
+function pause(){
+  state.playing=false;if(state.raf)cancelAnimationFrame(state.raf);state.raf=0;state.lastTime=0;updatePlayButton();
+}
+function loop(ts){
+  if(!state.playing)return;
+  const a=current();if(!a||!validActive(a)){pause();return;}
+  if(!state.lastTime)state.lastTime=ts;
+  const delta=Math.min(250,Math.max(0,ts-state.lastTime));state.lastTime=ts;
+  const total=a.seq.reduce((n,s)=>n+s.ticks,0);state.tick=(state.tick+delta*state.speed/50)%total;
+  drawPreview();state.raf=requestAnimationFrame(loop);
+}
+function play(){
+  const a=current();if(!a||!validActive(a)){tell("Нет корректного цикла для воспроизведения.",true);return;}
+  state.manualFrame=null;state.playing=true;state.lastTime=0;updatePlayButton();state.raf=requestAnimationFrame(loop);
+}
+function seekStep(i){
+  const a=current();if(!a||!validActive(a))return;pause();state.manualFrame=null;i=(i+a.seq.length)%a.seq.length;state.tick=a.seq.slice(0,i).reduce((n,s)=>n+s.ticks,0);drawPreview(true);
+}
+function selectFrame(i){
+  const a=current();if(!a||!activeGeometry(a))return;
+  pause();const seqi=a.seq.findIndex(s=>s.index===i);if(seqi>=0&&validActive(a))seekStep(seqi);else{state.manualFrame=i;drawPreview(true);}
+}
+function renderLibrary(){
+  const list=$("assetList");list.replaceChildren();$("assetCount").textContent=state.assets.length+" / "+C.LIMIT.assets;
+  $("removeDemo").hidden=!state.assets.some(a=>a.isDemo);if(!state.assets.length){list.append(el("div","empty-list","Библиотека пуста."));return;}
+  for(const a of state.assets){
+    const row=el("div","asset-row"+(a.id===state.active?" active":""));
+    const btn=el("button","asset-button");btn.type="button";btn.setAttribute("aria-label","Выбрать "+a.name);btn.setAttribute("aria-pressed",a.id===state.active?"true":"false");
+    const cv=el("canvas");cv.setAttribute("aria-hidden","true");drawSourceFrame(cv,a,0);
+    const info=el("span","asset-info");info.append(el("strong","",a.path.split("/").at(-1)||a.name));
+    const g=activeGeometry(a);info.append(el("small","",(g?g.frameWidth+"×"+g.frameHeight+" · "+g.count+" кад.":a.width+"×"+a.height+" · !")+(a.isDemo?" · ДЕМО":"")));
+    btn.append(cv,info);btn.onclick=()=>{if(a.id===state.active||!guard())return;select(a);};
+    const del=el("button","asset-delete","×");del.type="button";del.title="Удалить из проекта";del.setAttribute("aria-label","Удалить "+a.name);
+    del.onclick=()=>{if(!guard())return;const idx=state.assets.indexOf(a);if(idx<0)return;state.assets.splice(idx,1);releaseImage(a);changed();
+      if(state.active===a.id)select(state.assets[Math.min(idx,state.assets.length-1)]);else{renderLibrary();renderPack();}
+      tell("Текстура убрана из проекта, исходный файл не изменён.");};
+    row.append(btn,del);list.append(row);
+  }
+}
+function renderFilm(a){
+  const film=$("filmstrip");film.replaceChildren();
+  const g=a&&activeGeometry(a);if(!g){film.append(el("span","micro",a?"Проверь высоту кадра.":"—"));return;}
+  for(let i=0;i<g.count;i++){
+    const b=el("button","filmcell");b.type="button";b.dataset.frame=i;b.setAttribute("aria-label","Исходный кадр "+i);
+    const cv=el("canvas");cv.setAttribute("aria-hidden","true");drawSourceFrame(cv,a,i);b.append(cv,el("span","",String(i).padStart(2,"0")));b.onclick=()=>selectFrame(i);film.append(b);
+  }
+  state.highlight=null;
+}
+function renderTimeline(a){
+  const list=$("timelineList"),bar=$("tickbar");list.replaceChildren();bar.replaceChildren();
+  const steps=a?.seq.length??0;$("sequenceCount").textContent=steps+" "+plural(steps,"шаг","шага","шагов");
+  const g=a&&activeGeometry(a);
+  for(const id of ["addStep","exportMeta","previous","next","play","scrub"])$(id).disabled=!g||!validActive(a)||state.busy;
+  document.querySelectorAll("[data-preset]").forEach(b=>b.disabled=!g||state.busy);
+  if(!g){list.append(el("div","empty-list",a?"Исправь высоту кадра в параметрах.":"Добавь текстуру."));return;}
+  if(!validActive(a)){list.append(el("div","empty-list","Цикл некорректен. Выбери один из пресетов."));return;}
+  let total=a.seq.reduce((n,s)=>n+s.ticks,0);
+  for(let i=0;i<a.seq.length;i++){
+    const s=a.seq[i],seg=el("button","ticksegment",s.ticks>3?String(s.index):"");seg.type="button";seg.dataset.index=i;seg.style.flexGrow=String(s.ticks);seg.style.flexBasis="0";seg.title="Кадр "+s.index+" · "+s.ticks+" т";seg.setAttribute("aria-label",seg.title);seg.onclick=()=>seekStep(i);bar.append(seg);
+    const r=el("div","timeline-row");r.dataset.index=i;r.append(el("span","number",String(i+1).padStart(2,"0")));
+    const cv=el("canvas","thumb");cv.title="Просмотреть шаг "+(i+1);cv.onclick=()=>seekStep(i);drawSourceFrame(cv,a,s.index);r.append(cv);
+    const fLab=el("label","","Кадр"),f=el("input");f.type="number";f.min=0;f.max=g.count-1;f.value=s.index;f.setAttribute("aria-label","Кадр шага "+(i+1));
+    const tLab=el("label","","Тики"),t=el("input");t.type="number";t.min=1;t.max=C.LIMIT.ticks;t.value=s.ticks;t.setAttribute("aria-label","Тики шага "+(i+1));
+    fLab.append(f);tLab.append(t);r.append(fLab,tLab);
+    f.onchange=()=>{if(!guard()){f.value=s.index;return;}const v=Number(f.value);if(f.value.trim()===""||!Number.isInteger(v)||v<0||v>=g.count){tell("Кадр должен быть от 0 до "+(g.count-1)+".",true);f.value=s.index;return;}a.seq[i]={...s,index:v};afterEdit(a,i);};
+    t.onchange=()=>{if(!guard()){t.value=s.ticks;return;}const v=Number(t.value);if(t.value.trim()===""||!Number.isInteger(v)||v<1||v>C.LIMIT.ticks){tell("Длительность от 1 до "+C.LIMIT.ticks+" тиков.",true);t.value=s.ticks;return;}a.seq[i]={...s,ticks:v};afterEdit(a,i);};
+    const ops=el("div","timeline-ops");
+    const operation=(txt,title,disabled,fn)=>{const b=el("button",txt==="×"?"del":"",txt);b.type="button";b.title=title;b.setAttribute("aria-label",title+" "+(i+1));b.disabled=disabled;b.onclick=()=>{if(guard())fn();};return b;};
+    ops.append(operation("↑","Выше",i===0,()=>{[a.seq[i-1],a.seq[i]]=[a.seq[i],a.seq[i-1]];afterEdit(a,i-1);}),operation("↓","Ниже",i===a.seq.length-1,()=>{[a.seq[i+1],a.seq[i]]=[a.seq[i],a.seq[i+1]];afterEdit(a,i+1);}),operation("×","Убрать шаг",a.seq.length===1,()=>{a.seq.splice(i,1);afterEdit(a,Math.min(i,a.seq.length-1));}));r.append(ops);list.append(r);
+  }
+  state.highlight=null;$("scrub").max=Math.max(0,total-1);
+}
+function updatePath(){
+  const a=current();try{$("pathView").textContent=a?C.texturePath(a.namespace,a.path):"—";$("pathView").classList.remove("bad");}
+  catch(e){$("pathView").textContent=e.message;$("pathView").classList.add("bad");}
+}
+function displaySettings(a){
+  for(const id of ["namespace","texturePath","frameHeight","baseTicks","interpolate","metaText","resetMeta","applyMeta","applySize","resetSize","importMeta"])$(id).disabled=!a||state.busy;
+  $("namespace").value=a?.namespace??"";$("texturePath").value=a?.path??"";$("interpolate").checked=!!a?.interpolate;
+  refreshSizeFields(a);refreshMeta(a);updatePath();
+  $("dimensionHint").textContent=a?a.width+" × "+a.height+" px лист · ширина кадра "+a.width+" px.":"Ширина кадра = ширина PNG.";
+}
+function renderPack(){
+  const s=settings();$("modernFields").hidden=s.mode!=="modern";$("legacyField").hidden=s.mode!=="legacy";
+  const v=C.checkPack(state.assets,s,false);const demoCount=state.assets.filter(a=>a.isDemo).length;if(demoCount)v.warnings.push("Демо-текстур в ZIP: "+demoCount+". Убери их в библиотеке, если нужен только свой пак.");
+  const totalFrames=state.assets.reduce((n,a)=>n+(activeGeometry(a)?.count??0),0);
+  $("metricAssets").textContent=String(state.assets.length).padStart(2,"0");$("metricFrames").textContent=String(totalFrames).padStart(2,"0");$("metricSize").textContent=bytesText(v.byteSize);
+  const card=$("validCard");card.classList.toggle("error",v.errors.length>0);card.classList.toggle("warning",!v.errors.length&&v.warnings.length>0);
+  $("validIcon").textContent=v.errors.length?"!":v.warnings.length?"△":"✓";$("validTitle").textContent=v.errors.length?"Нужна правка":v.warnings.length?"Можно экспортировать":"Готов к экспорту";
+  $("validSubtitle").textContent=v.errors.length?v.errors.length+" "+plural(v.errors.length,"ошибка","ошибки","ошибок")+" · "+v.warnings.length+" "+plural(v.warnings.length,"замечание","замечания","замечаний"):state.assets.length+" PNG · "+(1+state.assets.length*2)+" "+plural(1+state.assets.length*2,"файл","файла","файлов")+" · "+v.warnings.length+" "+plural(v.warnings.length,"замечание","замечания","замечаний");
+  const findings=$("findings");findings.replaceChildren();
+  for(const e of v.errors)findings.append(el("div","finding error",e));
+  for(const w of v.warnings)findings.append(el("div","finding",w));
+  const blocked=v.errors.length>0||state.busy;
+  $("exportTop").disabled=blocked;$("exportPack").disabled=blocked;$("exportReport").disabled=state.busy;
+  $("saveProject").disabled=state.busy||!state.assets.length;
+  return v;
+}
+function renderAll(){
+  const a=current(),g=a&&activeGeometry(a);
+  $("previewName").textContent=a?.name??"нет текстуры";$("stageScale").textContent=g?g.frameWidth+" × "+g.frameHeight+" PX · NEAREST":"PIXEL · NEAREST";
+  $("ghost").disabled=!g;$("speed").disabled=!g;
+  displaySettings(a);renderLibrary();renderFilm(a);renderTimeline(a);renderPack();renderZipInspection();state.highlight=null;state.lastDraw="";
+  $("frameNumber").dataset.marker="";drawPreview(true);updatePlayButton();
+}
+function afterEdit(a,step=0){
+  pause();state.manualFrame=null;state.tick=a.seq.slice(0,step).reduce((n,s)=>n+s.ticks,0);changed();refreshMeta(a);renderTimeline(a);renderPack();state.lastDraw="";drawPreview(true);
+}
+function applySize(){
+  if(!guard(true))return;
+  const a=current();if(!a)return;const fh=numberField("frameHeight"),ticks=numberField("baseTicks");
+  try{
+    if($("baseTicks").value===""||!Number.isInteger(ticks)||ticks<1||ticks>C.LIMIT.ticks)throw Error("Базовый тик: целое 1–"+C.LIMIT.ticks+".");
+    const g=C.dimensions(a.width,a.height,fh),geometryChanged=fh!==a.frameHeight;
+    if(geometryChanged){a.frameHeight=fh;a.seq=C.defaults(g.count,ticks);}else a.seq=a.seq.map(s=>({index:s.index,ticks:s.ticks===a.ticks?ticks:s.ticks}));
+    a.ticks=ticks;resetPlayback();changed();renderAll();tell(geometryChanged?"Размер применён. Цикл заново построен по кадрам.":"Базовые тики обновлены.");
+  }catch(e){tell(e.message,true);}
+}
+function applyMeta(){
+  if(state.busy)return;const a=current();if(!a)return;
+  if(state.sizeDirty){tell("Сначала сбрось или примени ввод размера / тиков.",true);return;}
+  try{const m=C.parseMeta($("metaText").value,a);Object.assign(a,{frameHeight:m.frameHeight,ticks:m.ticks,seq:m.seq,interpolate:m.interpolate,raw:m.raw});resetPlayback();changed();renderAll();tell("JSON применён."+(m.warnings.length?" "+m.warnings.join(" "):""));}
+  catch(e){tell(e.message,true);}
+}
+function download(name,data,type){
+  const b=data instanceof Blob?data:new Blob([data],{type});const url=URL.createObjectURL(b),a=document.createElement("a");a.href=url;a.download=name;a.style.display="none";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),12000);
+}
+function exportPack(){
+  if(!guard())return;
+  try{const built=C.buildPack(state.assets,settings());const filename=validFilename(settings().name).replace(/\.zip$/i,"")+".zip";download(filename,built.bytes,"application/zip");tell("ZIP подготовлен · "+built.entries.length+" файлов · "+bytesText(built.bytes.length)+". Скачивание начато.");}
+  catch(e){tell(e.message,true);}
+}
+function exportMeta(){
+  if(!guard())return;const a=current();if(!a)return;
+  try{C.texturePath(a.namespace,a.path);download(a.path.split("/").at(-1)+".png.mcmeta",C.stringify(C.metaFrom(a)),"application/json");tell("JSON метаданных подготовлен.");}catch(e){tell(e.message,true);}
+}
+function exportReport(){
+  if(!guard())return;
+  const v=C.checkPack(state.assets,settings());
+  const report={tool:"Texture Relay 1.0",schema:1,scope:"Вертикальные текстуры Java и метаданные; не проверка совместимости в игре.",packSettings:settings(),packMeta:v.meta??null,errors:v.errors,warnings:v.warnings,byteSize:v.byteSize,textures:v.rows};
+  download(validFilename(settings().name)+".report.json",C.stringify(report),"application/json");tell("Отчёт проверки подготовлен.");
+}
+function saveProject(){
+  if(!guard())return;
+  try{let payload={format:"texture-relay-project",schema:1,settings:settings(),assets:state.assets.map(a=>({name:a.name,namespace:a.namespace,path:a.path,isDemo:a.isDemo,pngBase64:base64Encode(a.png),meta:C.metaFrom(a)}))};
+    const text=JSON.stringify(payload);if(new TextEncoder().encode(text).length>C.LIMIT.project)throw Error("Проект превышает лимит файла.");
+    download(validFilename(settings().name)+".relay.json",text,"application/json");state.changed=false;tell("Файл проекта подготовлен. Его можно открыть с сохранёнными PNG и циклами.");
+  }catch(e){tell(e.message+" Исправь размер и цикл перед сохранением проекта.",true);}
+}
+const valueMax=(x,n,def="")=>typeof x==="string"&&x.length<=n?x:def;
+function applyPackSettings(s){
+  $("packDescription").value=valueMax(s?.description,256,"Oncilla — оригинальные текстуры");
+  $("packMode").value=s?.mode==="legacy"?"legacy":"modern";
+  $("minFormat").value=valueMax(s?.min,24,"69.0");$("maxFormat").value=valueMax(s?.max,24,"69.0");
+  $("legacyFormat").value=valueMax(s?.legacy,10,"64");
+  $("packName").value=valueMax(s?.name,64,"Oncilla-textures");
+}
+async function loadProject(file){
+  if(!guard())return;
+  if(state.changed&&!confirm("Открыть другой проект? Несохранённые в этой вкладке изменения будут заменены."))return;
+  setBusy(true);let staged=[];
+  try{
+    if(file.size>C.LIMIT.project)throw Error("Файл проекта слишком большой.");
+    let x;try{x=JSON.parse(await file.text());}catch(e){throw Error("Не удалось прочитать JSON проекта.");}
+    if(x?.format!=="texture-relay-project"||x.schema!==1||!Array.isArray(x.assets)||x.assets.length>C.LIMIT.assets||!x.assets.length)throw Error("Это не поддерживаемый файл проекта Texture Relay.");
+    let size=0;
+    for(const entry of x.assets){
+      const ns=valueMax(entry?.namespace,64,null),path=valueMax(entry?.path,200,null);
+      if(ns===null||path===null||typeof entry?.name!=="string"||entry.name.length>160||!entry.meta)throw Error("Повреждённая запись текстуры.");
+      const png=base64Decode(entry.pngBase64);size+=png.length;if(size>C.LIMIT.pack)throw Error("Проект превышает лимит PNG 64 МиБ.");
+      staged.push(await newAsset(entry.name,png,{namespace:ns,path,meta:entry.meta,isDemo:entry.isDemo===true}));
+    }
+    pause();for(const a of state.assets)releaseImage(a);state.assets=staged;staged=[];state.zipInspection=null;applyPackSettings(x.settings);state.changed=false;select(state.assets[0]);tell("Проект открыт · "+state.assets.length+" текстур.");
+  }catch(e){for(const a of staged)releaseImage(a);tell(e.message,true);}
+  finally{setBusy(false);renderAll();}
+}
+async function fileBytes(file){
+  if(file.size>C.LIMIT.file)throw Error(file.name+": более 16 МиБ.");
+  return new Uint8Array(await file.arrayBuffer());
+}
+async function importStrips(files){
+  if(!guard()||!files.length)return;
+  setBusy(true);let added=[],bad=[],metaByName=new Map(),usedMeta=new Set();
+  try{
+    const pngFiles=files.filter(f=>/\.png$/i.test(f.name));
+    for(const f of files){if(/\.mcmeta$/i.test(f.name)){if(metaByName.has(f.name))metaByName.set(f.name,null);else metaByName.set(f.name,f);}else if(!/\.png$/i.test(f.name))bad.push(f.name+": поддерживаются только PNG и .mcmeta.");}
+    for(const file of pngFiles){
+      try{
+        const bytes=await fileBytes(file);ensureCapacity(1,bytes.length);let opts={};
+        const exact=file.name+".mcmeta";
+        if(metaByName.has(exact)){const metaFile=metaByName.get(exact);usedMeta.add(exact);if(!metaFile)throw Error("Несколько одноимённых .mcmeta; оставь одну.");if(metaFile.size>C.LIMIT.meta)throw Error("Метаданные больше 256 КиБ.");opts.meta=await metaFile.text();}
+        const a=await newAsset(file.name,bytes,opts);state.assets.push(a);added.push(a);
+      }catch(e){bad.push(String(file.name).slice(0,100)+": "+e.message);}
+    }
+    for(const [name] of metaByName)if(!usedMeta.has(name))bad.push(name+": одноимённый PNG не выбран. Можно применить через «Импорт» в параметрах.");
+    if(added.length){changed();select(added.at(-1));}
+    if(bad.length)tell("Добавлено: "+added.length+". Ошибки:\n"+bad.slice(0,5).join("\n")+(bad.length>5?"\n… ещё "+(bad.length-5):""),true);
+    else if(added.length)tell("Добавлено PNG-листов: "+added.length+".");
+  }finally{setBusy(false);renderAll();}
+}
+function renderZipInspection(){
+  const z=state.zipInspection;const panel=$("zipInspectPanel");panel.hidden=!z;if(!z){$("addZipTextures").disabled=true;$("exportZipReport").disabled=true;return;}
+  const r=z.report;$("zipTitle").textContent=z.name;
+  $("zipSubtitle").textContent=r.files+" "+plural(r.files,"файл","файла","файлов")+" · "+r.stagedCount+" к импорту · "+(r.errors.length+(r.errorTextures??0))+" "+plural(r.errors.length+(r.errorTextures??0),"ошибка","ошибки","ошибок")+(r.incomplete?" · частично":"");
+  const target=$("zipFindings");target.replaceChildren();
+  for(const e of r.errors)target.append(el("div","zip-row error",e));
+  for(const w of r.warnings)target.append(el("div","zip-row warning",w));
+  if(r.pack){let v=r.pack.min_format!==undefined?"формат "+JSON.stringify(r.pack.min_format)+" … "+JSON.stringify(r.pack.max_format):"pack_format "+String(r.pack.pack_format??"—");target.append(el("div","zip-row",v));}
+  for(const row of r.textures)target.append(el("div","zip-row "+row.state,row.file.split("/").at(-1)+": "+row.detail));
+  if(r.staticPngWithoutSidecar)target.append(el("div","zip-row skip","Статические PNG без .mcmeta: "+r.staticPngWithoutSidecar+". Не анализировались."));
+  if(!r.textures.length&&!r.errors.length)target.append(el("div","zip-row warning","Анимированных PNG с .mcmeta в основном слое не найдено."));
+  $("addZipTextures").disabled=state.busy||!z.staged.some(a=>!state.assets.some(b=>a.namespace===b.namespace&&a.path===b.path));
+  $("exportZipReport").disabled=state.busy;
+}
+async function inspectArchive(file){
+  if(!guard())return;setBusy(true);
+  try{
+    if(file.size>C.LIMIT.pack)throw Error("ZIP больше 64 МиБ.");
+    const result=await C.inspectZip(new Uint8Array(await file.arrayBuffer()));const staged=[];
+    for(const a of result.staged){
+      try{const img=await decodePng(a.png);if(typeof img.bitmap.close==="function")img.bitmap.close();staged.push(a);}
+      catch(e){const name=C.texturePath(a.namespace,a.path)+".mcmeta",row=result.report.textures.find(x=>x.file===name);if(row){row.state="error";row.staged=false;row.detail="Декодирование PNG: "+e.message;}}
+    }
+    result.report.stagedCount=staged.length;result.report.errorTextures=result.report.textures.filter(x=>x.state==="error").length;
+    state.zipInspection={name:String(file.name).slice(0,160),report:result.report,staged};tell("ZIP проверен. "+staged.length+" анимированных текстур можно добавить.");
+  }catch(e){state.zipInspection={name:String(file.name).slice(0,160),staged:[],report:{files:0,stagedCount:0,errors:[e.message],warnings:[],textures:[],incomplete:true,scope:"Archive could not be opened safely."}};tell(e.message,true);}
+  finally{setBusy(false);renderAll();}
+}
+async function addArchiveTextures(){
+  if(!guard()||!state.zipInspection)return;setBusy(true);let added=[],bad=[];
+  try{
+    for(const a of state.zipInspection.staged){
+      if(state.assets.some(b=>b.namespace===a.namespace&&b.path===a.path)){bad.push(a.path+": путь уже есть в проекте.");continue;}
+      try{ensureCapacity(1,a.png.length);const asset=await newAsset(a.name,a.png,{namespace:a.namespace,path:a.path,meta:a.raw});state.assets.push(asset);added.push(asset);}catch(e){bad.push(a.path+": "+e.message);}
+    }
+    if(added.length){changed();select(added.at(-1));}
+    tell("Добавлено из ZIP: "+added.length+"."+(!bad.length?"":"\n"+bad.slice(0,5).join("\n")),bad.length>0);
+  }finally{setBusy(false);renderAll();}
+}
+async function stackFrames(files){
+  if(!guard()||!files.length)return;
+  setBusy(true);const loaded=[];
+  try{
+    if(files.length<2||files.length>C.LIMIT.frames)throw Error("Выбери от 2 до "+C.LIMIT.frames+" отдельных PNG-кадров.");
+    const sorted=[...files].sort((a,b)=>a.name.localeCompare(b.name,"en",{numeric:true,sensitivity:"base"}));
+    let frameSize=null,totalInput=0;
+    for(const file of sorted){
+      const bytes=await fileBytes(file);totalInput+=bytes.length;if(totalInput>C.LIMIT.pack)throw Error("Суммарные кадры превышают 64 МиБ.");
+      const d=await decodePng(bytes);loaded.push(d);
+      if(!frameSize){frameSize={width:d.width,height:d.height};C.dimensions(d.width,d.height*sorted.length,d.height);}
+      if(d.width!==frameSize.width||d.height!==frameSize.height)throw Error(file.name+": размер не совпадает с первым кадром.");
+    }
+    const cv=document.createElement("canvas");cv.width=frameSize.width;cv.height=frameSize.height*loaded.length;
+    const ctx=cv.getContext("2d");ctx.imageSmoothingEnabled=false;
+    loaded.forEach((d,i)=>ctx.drawImage(d.bitmap,0,frameSize.height*i));
+    const blob=await new Promise((resolve,reject)=>cv.toBlob(b=>b?resolve(b):reject(Error("Не удалось создать PNG-лист.")),"image/png"));
+    const bytes=new Uint8Array(await blob.arrayBuffer());ensureCapacity(1,bytes.length);
+    const name=C.slug(sorted[0].name).replace(/[_-]?\d+$/,"")||"frames";
+    const a=await newAsset(name+"_strip.png",bytes,{frameHeight:frameSize.height,path:uniquePath("oncilla","block/"+name)});
+    state.assets.push(a);changed();select(a);tell("Собран один вертикальный лист из "+loaded.length+" кадров (порядок по имени файла).");
+  }catch(e){tell(e.message,true);}
+  finally{for(const d of loaded)if(typeof d.bitmap.close==="function")d.bitmap.close();setBusy(false);renderAll();}
+}
+async function demo(initial=false){
+  if(!initial&&!guard())return;if(state.busy)return;
+  setBusy(true);let added=[];
+  try{
+    for(const d of window.RELAY_DEMO){
+      if(state.assets.some(a=>a.namespace===d.namespace&&a.path===d.path))continue;
+      const png=base64Decode(d.base64);ensureCapacity(1,png.length);
+      const a=await newAsset(d.name,png,{namespace:d.namespace,path:d.path,meta:d.meta,isDemo:true});state.assets.push(a);added.push(a);
+    }
+    if(added.length){
+      if(!initial)changed();select(added[0]);
+      if(initial&&!reduced.matches&&validActive(current()))play();
+      if(!initial)tell("Добавлены оригинальные демо-текстуры: "+added.length+".");
+    }else if(!initial)tell("Демо-текстуры уже в проекте.");
+  }catch(e){tell(e.message,true);}
+  finally{setBusy(false);renderAll();}
+}
+function attachFile(button,input,fn){$(button).onclick=()=>{if(guard())$(input).click();};$(input).onchange=()=>{const list=Array.from($(input).files);$(input).value="";if(list.length)fn(list);};}
+attachFile("importStrips","stripInput",importStrips);attachFile("importFrames","frameInput",stackFrames);
+attachFile("openProject","projectInput",files=>loadProject(files[0]));
+attachFile("inspectZip","zipInput",files=>inspectArchive(files[0]));
+$("addZipTextures").onclick=addArchiveTextures;
+$("exportZipReport").onclick=()=>{if(!guard()||!state.zipInspection)return;download(validFilename(state.zipInspection.name.replace(/\.zip$/i,""))+".zip-report.json",C.stringify(state.zipInspection.report),"application/json");tell("Отчёт проверки ZIP подготовлен.");};
+attachFile("importMeta","metaInput",async files=>{
+  const a=current();if(!a)return;if(!guard())return;
+  const file=files[0];if(file.size>C.LIMIT.meta){tell("Метаданные больше 256 КиБ.",true);return;}
+  try{$("metaText").value=await file.text();setMetaDirty(true);tell("JSON загружен для выбранной текстуры. Проверь и нажми «Применить JSON»."+(!file.name.startsWith(a.name)? " Название файла не совпадает — перепроверь соответствие PNG.":""));}catch(e){tell("Не удалось прочитать .mcmeta.",true);}
+});
+$("dropZone").onclick=()=>{if(guard())$("stripInput").click();};$("dropZone").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();if(guard())$("stripInput").click();}};
+for(const type of ["dragenter","dragover"]){$("dropZone").addEventListener(type,e=>{e.preventDefault();$("dropZone").classList.add("drag-over");});}
+for(const type of ["dragleave","drop"]){$("dropZone").addEventListener(type,e=>{e.preventDefault();$("dropZone").classList.remove("drag-over");});}
+$("dropZone").addEventListener("drop",e=>importStrips([...e.dataTransfer.files]));
+$("loadDemo").onclick=()=>demo(false);
+$("removeDemo").onclick=()=>{if(!guard())return;const keep=state.assets.filter(a=>!a.isDemo),gone=state.assets.filter(a=>a.isDemo);gone.forEach(releaseImage);state.assets=keep;changed();if(gone.some(a=>a.id===state.active))select(keep[0]);else{renderLibrary();renderPack();}tell("Демо убраны из проекта. Твои текстуры сохранены.");};
+for(const [id,k] of [["namespace","namespace"],["texturePath","path"]])$(id).oninput=()=>{const a=current();if(!a)return;a[k]=$(id).value;changed();updatePath();renderLibrary();renderPack();};
+for(const id of ["frameHeight","baseTicks"])$(id).oninput=()=>{const a=current();if(a)setSizeDirty($("frameHeight").value!==String(a.frameHeight)||$("baseTicks").value!==String(a.ticks));};
+$("applySize").onclick=applySize;$("resetSize").onclick=()=>refreshSizeFields(current());
+$("metaText").oninput=()=>setMetaDirty(true);$("applyMeta").onclick=applyMeta;$("resetMeta").onclick=()=>refreshMeta(current());
+$("interpolate").onchange=()=>{const a=current();if(!a)return;if(!guard()){$("interpolate").checked=!!a.interpolate;return;}a.interpolate=$("interpolate").checked;changed();refreshMeta(a);state.lastDraw="";drawPreview(true);renderPack();};
+$("play").onclick=()=>state.playing?pause():play();
+$("previous").onclick=()=>{const a=current();if(a&&validActive(a))seekStep((C.tickInfo(a.seq,state.tick)?.step??0)-1);};
+$("next").onclick=()=>{const a=current();if(a&&validActive(a))seekStep((C.tickInfo(a.seq,state.tick)?.step??0)+1);};
+$("scrub").oninput=()=>{pause();state.manualFrame=null;state.tick=Number($("scrub").value);drawPreview(true);};
+$("speed").onchange=()=>{state.speed=Number($("speed").value);};$("ghost").onchange=()=>drawPreview(true);
+document.querySelectorAll("[data-background]").forEach(b=>b.onclick=()=>{$("canvasWrap").dataset.backdrop=b.dataset.background;document.querySelectorAll("[data-background]").forEach(x=>{x.classList.toggle("active",x===b);x.setAttribute("aria-pressed",x===b?"true":"false");});});
+document.querySelectorAll("[data-preset]").forEach(b=>b.onclick=()=>{if(!guard())return;const a=current(),g=a&&activeGeometry(a);if(!g)return;try{a.seq=C.preset(g.count,a.ticks,b.dataset.preset);afterEdit(a,0);}catch(e){tell(e.message,true);}});
+$("addStep").onclick=()=>{if(!guard())return;const a=current(),g=a&&activeGeometry(a);if(!g)return;if(a.seq.length>=C.LIMIT.sequence){tell("Лимит шагов цикла.",true);return;}const i=state.manualFrame??C.tickInfo(a.seq,state.tick)?.index??0;a.seq.push({index:i,ticks:a.ticks});afterEdit(a,a.seq.length-1);const list=$("timelineList");list.scrollTop=list.scrollHeight;};
+for(const id of ["packDescription","packMode","minFormat","maxFormat","legacyFormat","packName"])$(id).addEventListener("input",()=>{changed();renderPack();});
+$("exportTop").onclick=$("exportPack").onclick=exportPack;$("exportMeta").onclick=exportMeta;$("exportReport").onclick=exportReport;$("saveProject").onclick=saveProject;
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&state.playing)pause();});
+if(typeof reduced.addEventListener==="function")reduced.addEventListener("change",()=>{if(reduced.matches)pause();});
+window.addEventListener("beforeunload",e=>{if(state.changed||state.metaDirty||state.sizeDirty){e.preventDefault();e.returnValue="";}});
+renderAll();demo(true);
+})();
+</script>
+</body>
+</html>

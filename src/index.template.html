@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="Локальная монтажная для анимированных текстур Java Edition. Проверка PNG, подготовка .mcmeta и ZIP ресурс-пака.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Texture Relay — Oncilla Lab</title>
+<style>/*__STYLE__*/</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><svg class="logo" viewBox="0 0 42 42" aria-hidden="true"><path d="M7 5h20l8 9v20H15l-8-8z" fill="#16292f" stroke="#6be7ce"/><path d="m13 13 9-5 9 5-9 5zM13 16l9 5v11l-9-5z" fill="#5ed8bd"/><path d="m25 21 6-4v12l-6 3z" fill="#3c7281"/></svg><div><span class="brandword">TEXTURE <span>RELAY</span></span><span class="subbrand">ONCILLA LAB / TOOL 001</span></div></div>
+  <div class="header-actions">
+    <span class="local-status"><i></i>Локально · без сети</span>
+    <button id="openProject" class="button subtle" title="Открыть сохранённый .relay.json">Открыть проект</button>
+    <button id="saveProject" class="button subtle" title="Скачать проект для будущей работы">Сохранить</button>
+    <button id="exportTop" class="button primary"><span class="download-symbol">↓</span> Экспорт ZIP</button>
+  </div>
+</header>
+<main>
+<section class="intro">
+  <div><p class="eyebrow"><span class="tiny-line"></span> РЕДАКТОР РЕСУРС-ПАКОВ / JAVA</p><h1>Текстура остаётся живой<span>.</span></h1><p class="subtitle">PNG-лист → цикл кадров → <code>.mcmeta</code> → ресурс-пак. Всё на твоём устройстве.</p></div>
+  <div class="metrics" aria-label="Сводка проекта">
+    <div><span id="metricAssets">—</span><small>текстур</small></div>
+    <div><span id="metricFrames">—</span><small>кадров</small></div>
+    <div><span id="metricSize">—</span><small>PNG</small></div>
+  </div>
+</section>
+<div class="workspace">
+  <aside class="library column">
+    <section class="panel">
+      <div class="panel-head"><span class="step-tag">01</span><h2>Библиотека</h2><span class="head-hint" id="assetCount">0</span></div>
+      <div class="panel-body library-body">
+        <div class="drop-zone" id="dropZone" tabindex="0" role="button" aria-label="Импорт PNG листа">
+          <span class="drop-icon" aria-hidden="true">▦</span><strong>Перетащи PNG + .mcmeta</strong><small>или нажми, чтобы открыть лист</small>
+        </div>
+        <div class="import-buttons"><button id="importStrips" class="button outline">+ Лист PNG</button><button id="importFrames" class="button outline">+ Кадры → лист</button></div>
+        <p class="micro">PNG + одноимённый .mcmeta читаются парой. Отдельные кадры складываются сверху вниз.</p>
+        <button id="inspectZip" class="button subtle wfull">▤ Проверить существующий ZIP</button>
+        <section id="zipInspectPanel" class="zip-inspect" hidden aria-label="Проверка ZIP"><div class="zip-summary"><strong id="zipTitle"></strong><small id="zipSubtitle"></small></div><div id="zipFindings" class="zip-findings"></div><button id="addZipTextures" class="button outline wfull">+ Добавить проверенные</button><button id="exportZipReport" class="button text-button">↓ Отчёт ZIP</button><p class="micro zip-note">Импортируется только проверенная анимированная часть, не весь архив. Оригинальный ZIP не меняется.</p></section>
+        <div class="library-list" id="assetList" aria-label="Загруженные текстуры"></div>
+        <div class="demo-actions"><button id="loadDemo" class="button text-button">⊕ Добавить демо</button><button id="removeDemo" class="button text-button" hidden>× Убрать демо</button></div>
+      </div>
+    </section>
+    <section class="panel privacy-panel">
+      <div class="panel-head"><span class="step-tag">i</span><h2>Как это работает</h2></div>
+      <div class="panel-body"><ol class="mini-steps"><li>Добавь вертикальный лист или PNG-кадры.</li><li>Задай цикл и длительность показа каждого кадра.</li><li>Проверь путь текстуры; подтверди версию пакета и скачай ZIP.</li></ol><p class="micro">Новые текстуры требуют модели/атласа, которые на них ссылаются. Превью не заменяет проверку в игре.</p><details class="help"><summary>Формат и ограничения</summary><p>Java Edition, не Bedrock. Поддерживаются вертикальные PNG-листы до 128 кадров. Цикл до 512 шагов. Метаданные других расширений сохраняются, но не проверяются.</p><p>Современный формат пакета: min_format / max_format от 65. Старая схема: pack_format 1–64. Версию своей игры проверь отдельно. Демо 69.0 соответствует объявленной версии ресурс-пака для 1.21.9.</p></details></div>
+    </section>
+  </aside>
+  <section class="maincol column" aria-label="Монтажная">
+    <section class="panel preview-panel">
+      <div class="panel-head"><span class="step-tag">02</span><h2>Цикл текстуры</h2><span class="head-hint mono" id="previewName">нет текстуры</span></div>
+      <div class="panel-body preview-body" id="previewBody">
+        <div class="preview-layout">
+          <div class="stage">
+            <div class="stage-corner"><span class="lamp"></span><span id="previewMode">ПРЕВЬЮ</span></div>
+            <div class="canvas-wrap" data-backdrop="check" id="canvasWrap"><canvas id="preview" width="32" height="32" aria-label="Анимированное превью выбранной текстуры"></canvas><div id="emptyStage" class="empty-stage" hidden>Добавь PNG, чтобы увидеть анимацию.</div></div>
+            <span class="stage-tag mono" id="stageScale">PIXEL · NEAREST</span>
+          </div>
+          <div class="playback-settings">
+            <span class="field-title">ПРОСМОТР</span>
+            <span class="stage-num" id="frameNumber">00<span>/00</span></span>
+            <div id="frameStatus" class="micro">—</div>
+            <div class="segmented" aria-label="Подложка превью">
+              <button data-background="check" class="seg active" title="Шахматная подложка">▦</button><button data-background="dark" class="seg" title="Тёмная подложка">●</button><button data-background="light" class="seg" title="Светлая подложка">○</button>
+            </div>
+            <label class="inline-label">Скорость превью<select id="speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+            <label class="micro inline-check"><input id="ghost" type="checkbox"> Показать след. кадр</label>
+          </div>
+        </div>
+        <div class="play-controls">
+          <div class="transport"><button id="previous" class="button icon" aria-label="Предыдущий шаг">←</button><button id="play" class="button play-button">Пуск</button><button id="next" class="button icon" aria-label="Следующий шаг">→</button></div>
+          <div class="progress"><div class="progress-label"><span id="elapsed">0 т</span><span id="durationLabel">0 т · 0.00 с</span></div><input id="scrub" type="range" min="0" max="0" step="1" value="0" aria-label="Позиция цикла"></div>
+        </div>
+        <div class="strip-header"><span class="field-title">ИСТОЧНИК / КАДРЫ</span><span class="micro" id="filmHint">Нажать кадр, чтобы посмотреть</span></div>
+        <div class="filmstrip" id="filmstrip" aria-label="Кадры исходного PNG"></div>
+      </div>
+    </section>
+    <section class="panel timeline-panel">
+      <div class="panel-head"><span class="step-tag">03</span><h2>Таймлайн</h2><span class="head-hint" id="sequenceCount">0 шагов</span></div>
+      <div class="panel-body">
+        <div class="timeline-toolbar">
+          <div class="segmented preset-group" id="presetGroup"><button class="seg" data-preset="forward">Вперёд</button><button class="seg" data-preset="reverse">Назад</button><button class="seg" data-preset="pingpong">Туда / обратно</button></div>
+          <button id="addStep" class="button outline">+ Шаг</button>
+        </div>
+        <div id="tickbar" class="tickbar" aria-label="Длительность кадров"></div>
+        <div class="timeline-list" id="timelineList"></div>
+        <div class="timeline-note micro"><span>1 тик ≈ 50 мс · 20 тиков/с</span><button id="exportMeta" class="button text-button">↓ .png.mcmeta</button></div>
+      </div>
+    </section>
+  </section>
+  <aside class="inspector column">
+    <section class="panel">
+      <div class="panel-head"><span class="step-tag">04</span><h2>Параметры</h2></div>
+      <div class="panel-body inspector-body">
+        <div class="field"><label for="namespace">Namespace</label><input id="namespace" type="text" spellcheck="false" maxlength="64" autocomplete="off"></div>
+        <div class="field"><label for="texturePath">Путь в textures/</label><input id="texturePath" type="text" spellcheck="false" maxlength="200" autocomplete="off" placeholder="block/crystal"></div>
+        <div class="path-view mono" id="pathView">—</div>
+        <div class="duo"><div class="field"><label for="frameHeight">Высота кадра, px</label><input type="number" id="frameHeight" min="1" max="8192"></div><div class="field"><label for="baseTicks">Базовый тик</label><input type="number" id="baseTicks" min="1" max="1200"></div></div>
+        <div class="field-hint" id="dimensionHint">Ширина кадра = ширина PNG.</div>
+        <div class="meta-buttons"><button id="applySize" class="button outline">Применить размер / тики</button><button id="resetSize" class="button subtle" title="Отменить ввод высоты и тиков">↺</button></div>
+        <label class="switch-label"><input id="interpolate" type="checkbox"><span>Интерполяция<span class="micro">Плавно между кадрами · прибл. превью</span></span></label>
+        <hr>
+        <div class="meta-head"><span class="field-title">MCMETA</span><button id="importMeta" class="button text-button">Импорт</button></div>
+        <textarea id="metaText" class="codearea" aria-label="JSON метаданных выбранной текстуры" spellcheck="false" rows="8"></textarea>
+        <div class="meta-buttons"><button id="applyMeta" class="button outline">Применить JSON</button><button id="resetMeta" class="button subtle">Сбросить поле</button></div>
+        <div id="metaDirty" class="micro" hidden>Поле изменено. Нажми «Применить JSON», чтобы внести изменения. </div>
+      </div>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><span class="step-tag">05</span><h2>Ресурс-пак</h2></div>
+      <div class="panel-body inspector-body">
+        <div class="field"><label for="packDescription">Описание</label><input id="packDescription" value="Oncilla — оригинальные текстуры" maxlength="256"></div>
+        <div class="field"><label for="packMode">Схема pack.mcmeta</label><select id="packMode"><option value="modern">Современная · min / max (65+)</option><option value="legacy">Старая · pack_format (1–64)</option></select></div>
+        <div id="modernFields" class="duo"><div class="field"><label for="minFormat">От формата</label><input id="minFormat" value="69.0" inputmode="decimal" maxlength="24"></div><div class="field"><label for="maxFormat">До формата</label><input id="maxFormat" value="69.0" inputmode="decimal" maxlength="24"></div></div>
+        <div class="field" id="legacyField" hidden><label for="legacyFormat">pack_format</label><input id="legacyFormat" type="number" min="1" max="64" value="64"></div>
+        <p class="micro pack-note">69.0 — пример для Java 1.21.9. Не определяет версию игры автоматически.</p>
+        <div class="field"><label for="packName">Имя ZIP</label><input id="packName" value="Oncilla-textures" maxlength="64"></div>
+        <div class="valid-card" id="validCard" role="status" aria-live="polite">
+          <span id="validIcon">●</span><div><strong id="validTitle">Проверка</strong><small id="validSubtitle">—</small></div>
+        </div>
+        <div class="findings" id="findings"></div>
+        <button id="exportPack" class="button primary wfull">↓ Собрать ресурс-пак ZIP</button>
+        <button id="exportReport" class="button subtle wfull">↓ Отчёт проверки JSON</button>
+        <p class="micro privacy-note">ZIP содержит только твои PNG, метаданные и pack.mcmeta. Ничего не отправляется в интернет.</p>
+      </div>
+    </section>
+  </aside>
+</div>
+<footer><span>TEXTURE RELAY 1.0 / ONCILLA LAB</span><span>Независимый инструмент для Java Edition. Не связан с Mojang/Microsoft. Используй собственные или разрешённые изображения.</span><span>OFFLINE / 20 TPS</span></footer>
+</main>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<input class="sr-only" type="file" id="stripInput" accept=".png,.mcmeta,image/png" multiple>
+<input class="sr-only" type="file" id="frameInput" accept=".png,image/png" multiple>
+<input class="sr-only" type="file" id="metaInput" accept=".mcmeta,.json,application/json">
+<input class="sr-only" type="file" id="zipInput" accept=".zip,application/zip">
+<input class="sr-only" type="file" id="projectInput" accept=".json,application/json">
+<script>/*__CORE__*/</script>
+<script>/*__DEMO__*/</script>
+<script>/*__APP__*/</script>
+</body>
+</html>

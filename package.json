@@ -1,0 +1,16 @@
+{
+  "name": "texture-relay",
+  "version": "1.0.0",
+  "description": "Offline animated texture and Java resource pack metadata workshop",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "build": "python3 scripts/build.py",
+    "test": "node --test tests/core.test.cjs",
+    "qa:browser": "node tests/browser.test.cjs",
+    "qa:zip": "python3 tests/zip_verify.py"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1"
+  }
+}

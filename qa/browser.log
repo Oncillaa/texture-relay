@@ -1,0 +1,30 @@
+PASS desktop 1440: file://, offline context, 2 original animated fixtures, no horizontal overflow
+PASS real preview canvas changes while playing, remains pixel-identical while paused
+PASS source filmstrip selection maps to correct sequence frame
+PASS ping-pong preset avoids duplicated endpoints and generates exact metadata
+PASS per-frame 9-tick timing exported exactly
+PASS timeline move, delete, add execute and regenerate JSON
+PASS keyboard scrub reaches last tick
+PASS bad JSON/out-of-range index doesn't mutate current animation; pending draft blocks export
+PASS applied metadata preserves additional texture metadata and interpolation
+PASS invalid frame geometry leaves previous cycle intact
+PASS invalid namespace blocks ZIP; fixing it restores export
+PASS legacy and modern pack format modes reject impossible ranges
+PASS remove demo assets never changes source files; empty project cannot export
+PASS real deflated ZIP inspection + explicit validated animation import; duplicate guard
+PASS real browser ZIP download has exact source PNG bytes, normalized metadata, root manifest; no unrelated archive contents
+PASS real individual sidecar download
+PASS downloaded editable project reload restores true PNG and metadata
+PASS browser ZIP inspector reports invalid range/index/geometry/orphan, skips grid; downloadable report
+PASS malicious archive path rejected without extraction or project mutation
+PASS paired PNG+.mcmeta batch import retains timing, unique collision-free path
+PASS standalone sidecar file import requires explicit apply and preserves timing
+PASS invalid strip diagnosed; explicit rectangular frame-size correction enables export
+PASS separate PNG frames stacked to a real 16×64 sheet in numeric filename order
+PASS mismatched frame import safely rejected
+PASS mobile 390: touch playback, reduced motion starts paused, reverse sequence, real ZIP download, no horizontal overflow
+PASS mobile 320: touch playback, reduced motion starts paused, reverse sequence, real ZIP download, no horizontal overflow
+PASS responsive 768: load, controls available, no horizontal overflow
+PASS responsive 1024: load, controls available, no horizontal overflow
+PASS all contexts stayed offline: zero HTTP(S) requests; no uncaught page/console errors
+Total browser checks: 29

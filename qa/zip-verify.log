@@ -1,0 +1,6 @@
+PASS independent Python zipfile CRC + manifest: ['pack.mcmeta', 'assets/oncilla/textures/block/abyss_crystal.png', 'assets/oncilla/textures/block/abyss_crystal.png.mcmeta', 'assets/oncilla/textures/item/ember_core.png', 'assets/oncilla/textures/item/ember_core.png.mcmeta']
+PASS byte-exact PNG sources in actual browser export
+PASS independent sorted-frame PNG pixel equivalence, 4 frames, exact .mcmeta
+PASS mobile 320 browser export CRC and reverse timeline
+PASS mobile 390 browser export CRC and reverse timeline
+PASS independent ZIP readers agree; no physical Minecraft client was tested.
