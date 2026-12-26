@@ -1,3 +1,5 @@
+![Texture Relay · ONCILLA Night Lab](docs/brand/cover.jpg)
+
 # Texture Relay / Oncilla Lab
 
 ![Texture Relay — actual desktop and phone interface](docs/Texture-Relay-preview.png)
